@@ -1,3 +1,9 @@
+## 30/11/2026 — Carrito de Shopify y favoritos
+
+La ficha convencional y la cabecera usan el carrito nativo de Shopify. Las cantidades y variantes se conservan al abrir la solicitud con el asesor. Las rutas publicitarias de PVC y SPC conservan su recorrido.
+
+El visitante puede usar el carrito sin cuenta y activar «Recordar mi carrito en este navegador» para tener una copia recuperable. Guardar un favorito con el corazón lo conserva en el navegador. El acceso desde la cabecera usa las cuentas de cliente de Shopify con código por correo. Al iniciar sesión, el mismo navegador asocia los favoritos y la copia del carrito con esa cuenta. La sincronización entre dispositivos requiere un servicio autenticado instalado en Shopify y queda pendiente.
+
 ## 27/11/2026 — Imágenes de ambientes y rendimiento
 
 Los 31 ambientes PVC/SPC se sirven como WebP optimizados de 1254 × 1254, conservando los archivos y asociaciones existentes en Shopify. Los originales PNG permanecen fuera del repositorio, en `Documents/SHOPIFY/colores-pisos-20261127`; la exportación optimizada y su manifiesto están en `webp-optimizados/` de esa carpeta. Peso conjunto: 4.568.304 bytes, 38,1 % menos que la primera exportación WebP.

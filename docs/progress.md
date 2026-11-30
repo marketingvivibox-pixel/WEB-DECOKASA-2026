@@ -1,3 +1,10 @@
+## 30/11/2026 — Carrito Shopify y favoritos
+
+- [x] Alta de variantes y edición de cantidades conectadas a Shopify. Panel de carrito y página /cart, con acceso a la solicitud del asesor conservando la variante y cantidad elegidas.
+- [x] Favoritos guardados con el corazón, respaldo opcional del carrito para invitados y acceso opcional con la cuenta Shopify por correo. Los datos de la cuenta se conservan en el mismo navegador.
+- [x] Pruebas locales del tema (102), del Libro de Reclamaciones (24) y validación Liquid oficial (6 archivos). En Chrome se verificaron alta, edición, retiro, rechazo por stock, recuperación del carrito tras perder la sesión, opción de guardado y separación de favoritos por cuenta simulada.
+- [ ] Sincronizar el carrito y los favoritos entre dispositivos con una app autenticada. La creación de pedidos se aborda por separado.
+
 ## 27/11/2026 — Carga de ambientes WebP
 
 - [x] Optimizados los 31 ambientes (20 PVC y 11 SPC) desde sus PNG originales: WebP de 1254 × 1254, de 7.376.522 a 4.568.304 bytes (38,1 % menos). Reemplazados en Shopify sobre los mismos archivos; los 31 están READY y conservan sus asociaciones con variantes y galerías.

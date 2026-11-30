@@ -173,9 +173,7 @@
           {% if multiple_request %}
           <button type="button" class="button interface-card-action product-cta" data-add-request{% if current_variant.available %} data-interface-mirror{% endif %} {% if current_variant == blank %}disabled{% endif %}>{% render 'icon', name: 'bag' %}<span>{% if current_variant.available %}Agregar al carrito{% else %}Agregar a mi solicitud{% endif %}</span></button>
           {% else %}
-          {% unless has_floor_calculator %}
-            {% if current_variant.available %}<button type="button" class="button interface-card-action product-cta" data-interface-product-add hidden>{% render 'icon', name: 'bag' %} Agregar al carrito</button>{% endif %}
-          {% endunless %}
+          {% if current_variant.available and price_pending != true %}<button type="button" class="button interface-card-action product-cta" data-interface-product-add hidden>{% render 'icon', name: 'bag' %} Agregar al carrito</button>{% endif %}
           <a class="button yellow product-cta" href="#solicitud" data-open-request {% if current_variant == blank %}aria-disabled="true"{% endif %}>{{ section.settings.cta_label | default: 'Solicitar compra' | escape }}</a>
           {% endif %}
         </div>

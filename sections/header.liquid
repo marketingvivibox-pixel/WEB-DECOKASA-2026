@@ -21,9 +21,19 @@
       <button type="submit" aria-label="Buscar">{% render 'icon', name: 'search' %}</button>
     </form>
     {% render 'customer-service', location: 'header' %}
-    <button class="header-catalog" type="button" data-interface-cart aria-label="Abrir carrito" aria-haspopup="dialog" hidden>
-      {% render 'icon', name: 'bag' %}<span class="interface-cart-count" data-interface-cart-count hidden></span>
-    </button>
+    <div class="storefront-actions">
+      {% if shop.customer_accounts_enabled %}
+        {% if customer %}
+          <a class="header-catalog" href="{{ routes.account_url }}" aria-label="Mi cuenta">{% render 'icon', name: 'account' %}</a>
+        {% else %}
+          <a class="header-catalog" href="{{ routes.storefront_login_url }}" aria-label="Iniciar sesión con correo">{% render 'icon', name: 'account' %}</a>
+        {% endif %}
+      {% endif %}
+      <button class="header-catalog" type="button" data-interface-favorites aria-label="Abrir favoritos" aria-haspopup="dialog" hidden>{% render 'icon', name: 'heart' %}</button>
+      <a class="header-catalog" href="{{ routes.cart_url | default: '#InterfaceCart' }}" data-interface-cart aria-label="Abrir carrito">
+        {% render 'icon', name: 'bag' %}<span class="interface-cart-count" data-interface-cart-count{% if cart.item_count == blank or cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span>
+      </a>
+    </div>
   </div>
 </header>
 <div class="navigation-shell" data-motion="settle">

@@ -25,7 +25,7 @@
 .interface-promo > a { width: max-content; min-width: 100%; display: flex; align-items: center; justify-content: space-around; gap: 28px; min-height: 25px; margin-inline: auto; padding-inline: 11px; font-size: 11px; font-weight: 800; text-decoration: none; white-space: nowrap; }
 .interface-promo span::after { content: '✦'; margin-left: 28px; font-size: 8px; }
 .storefront-interface .store-header { background: #fff; border: 0; }
-.storefront-interface .store-header-row { display: grid; grid-template-columns: 20% minmax(0, 1fr) auto minmax(44px, 4%); gap: 3%; min-height: 82px; padding-block: 10px; }
+.storefront-interface .store-header-row { display: grid; grid-template-columns: 20% minmax(0, 1fr) auto auto; gap: 3%; min-height: 82px; padding-block: 10px; }
 .storefront-interface .store-logo { width: 100%; max-width: none; }
 .storefront-interface .crop-logo { width: 100%; height: auto; aspect-ratio: 2.75; background: transparent; }
 .storefront-interface .crop-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -36,6 +36,7 @@
 .storefront-interface .customer-service--header { justify-self: end; }
 .storefront-interface .customer-service--header > summary { min-width: 44px; justify-content: center; }
 .storefront-interface .customer-service--header .customer-service-panel { left: auto; right: 0; }
+.storefront-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .storefront-interface .header-catalog { position: relative; padding: 0; margin: 0; border: 0; border-radius: 50%; color: inherit; background: #e0e0e0; cursor: pointer; }
 .storefront-interface .header-catalog:hover { background: var(--interface-yellow); }
 .storefront-interface .header-catalog .icon { width: 25px; height: 25px; }
@@ -259,6 +260,14 @@
 .interface-cart li input { min-width: 0; margin: 0; }
 .interface-cart li a, .interface-cart li button { color: inherit; background: #e0e0e0; border: 1px solid var(--interface-border); border-radius: 6px; padding: 7px 6px; text-decoration: none; font: inherit; font-size: .78rem; font-weight: 750; text-align: center; cursor: pointer; }
 .interface-cart li button { background: #fff; }
+.interface-cart [data-cart-feedback] { margin: 12px 0; }
+.interface-cart-remember { display: flex; align-items: center; gap: 8px; margin-block: 16px; }
+.interface-cart-remember input { flex: none; width: auto; }
+.interface-favorites li { grid-template-columns: minmax(0, 1fr) auto; }
+.native-cart { padding-block: 32px; }
+.native-cart ol { list-style: none; padding: 0; }
+.native-cart li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-block: 12px; border-bottom: 1px solid var(--interface-border); }
+.native-cart li input { max-width: 90px; }
 
 @media (max-width: 699px) {
   .storefront-interface .wrap { width: calc(100% - 28px); }
@@ -336,7 +345,7 @@
 .interface-promo-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); z-index: 2; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid #ffffff40; border-radius: 50%; background: #14253fe6; color: #fff; font-size: 9px; line-height: 1; cursor: pointer; }
 .interface-promo-toggle:hover { background: var(--interface-yellow); color: var(--interface-ink); border-color: var(--interface-yellow); }
 .interface-promo-toggle:focus-visible { outline: 2px solid var(--interface-yellow); outline-offset: 2px; }
-.storefront-interface .store-header-row { grid-template-columns: 21% minmax(0,1fr) auto 48px; min-height: clamp(100px, 8vw, 155px); gap: 4%; }
+.storefront-interface .store-header-row { grid-template-columns: 21% minmax(0,1fr) auto auto; min-height: clamp(100px, 8vw, 155px); gap: 4%; }
 .storefront-interface .store-logo img { display: block; width: 100%; height: auto; }
 .storefront-interface .store-search { border: 0; border-radius: 99px; padding: 4px 4px 4px 22px; }
 .storefront-interface .store-search input[type=search] { font-weight: 400; font-size: clamp(.85rem,1vw,1.1rem); }
@@ -434,9 +443,9 @@
 }
 @media (width < 900px) {
   .storefront-interface { --interface-content-width: 87%; }
-  .storefront-interface .store-header-row { grid-template-columns: minmax(0,1fr) 44px 44px; gap: 12px 2%; padding-block: 20px 12px; min-height: 0; }
-  .storefront-interface .store-logo { width: 55%; padding-bottom: 8px; }
-  .storefront-interface .store-search { padding-left: 12px; }
+  .storefront-interface .store-header-row { grid-template-columns: minmax(0,1fr) 44px auto; gap: 12px 2%; padding-block: 20px 12px; min-height: 0; }
+  .storefront-interface .store-logo { grid-column: 1; width: 100%; max-width: 148px; justify-self: start; }
+  .storefront-interface .store-search { grid-column: 1 / -1; grid-row: 2; padding-left: 12px; }
   .storefront-interface .store-search input[type=search] { font-size: .78rem; }
   .storefront-interface .header-catalog { width: 44px; height: 44px; }
   .storefront-interface .navigation-shell { position: relative; overflow: hidden; }
@@ -496,8 +505,8 @@
   .storefront-interface .store-nav-arrow[aria-disabled="true"] { opacity: 0.25; }
   .storefront-interface .store-nav { min-height: 52px; gap: 3%; padding-block: 8px 8px; width: 100%; max-width: 100%; padding-inline: 36px; -webkit-overflow-scrolling: touch; }
   .storefront-interface .store-nav a { flex: 0 0 auto; min-width: 155px; padding-inline: 12px; min-height: 38px; font-size: .8rem; }
-  .storefront-interface:has([data-product-page]) .store-header-row { grid-template-columns: minmax(0, 1fr) 40px 40px; gap: 6px 2%; padding-block: 6px 4px; }
-  .storefront-interface:has([data-product-page]) .store-logo { width: 38%; max-width: 148px; padding-bottom: 0; }
+  .storefront-interface:has([data-product-page]) .store-header-row { grid-template-columns: minmax(0, 1fr) 40px auto; gap: 6px 2%; padding-block: 6px 4px; }
+  .storefront-interface:has([data-product-page]) .store-logo { width: 100%; max-width: 148px; }
   .storefront-interface:has([data-product-page]) .store-search { padding: 2px 3px 2px 12px; }
   .storefront-interface:has([data-product-page]) .store-search input[type=search] { min-height: 32px; font-size: .78rem; }
   .storefront-interface:has([data-product-page]) .store-search button { width: 34px; height: 34px; flex: 0 0 34px; }

@@ -1,0 +1,22 @@
+<div class="wrap native-cart">
+  <h1>Tu carrito</h1>
+  {% if cart.item_count > 0 %}
+    <form action="{{ routes.cart_url }}" method="post" data-native-cart-form>
+      <ol>
+        {% for item in cart.items %}
+          <li>
+            <strong>{{ item.title | escape }}</strong>
+            <label for="CartQuantity-{{ forloop.index }}">Cantidad</label>
+            <input id="CartQuantity-{{ forloop.index }}" name="updates[]" type="number" min="0" step="1" value="{{ item.quantity }}" aria-label="Cantidad de {{ item.title | escape }}" required>
+            <a href="{{ item.url_to_remove }}">Quitar</a>
+            <a href="{{ item.product.url | escape }}?variant={{ item.variant_id }}&amp;unidades={{ item.quantity }}">Abrir solicitud</a>
+          </li>
+        {% endfor %}
+      </ol>
+      <button class="button yellow" type="submit" name="update">Actualizar carrito</button>
+    </form>
+  {% else %}
+    <p>Tu carrito está vacío.</p>
+  {% endif %}
+  <p><a href="{{ routes.all_products_collection_url }}">Seguir viendo productos</a></p>
+</div>
