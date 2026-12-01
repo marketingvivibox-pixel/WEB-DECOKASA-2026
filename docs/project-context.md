@@ -1,3 +1,7 @@
+## 01/12/2026 — Investigación Odoo–Pancake para fases posteriores
+
+Nota de referencia para integrar Odoo y Pancake al ecosistema más adelante. No hay integración oficial. Los módulos comerciales de Odoo Apps (`biz_pancake_pos`, `biz_pancake_base`, `pancake_connector`) solo están publicados para Odoo 19.0, mientras que la instancia prevista es 18.0+e. El repositorio abierto DuyAn CRM (`CRM_DAC`, Odoo 18) sincroniza el inbox de Pancake. Nada instalado, comprado ni aprobado. Un conector POS bidireccional chocaría con la regla de no crear pedidos ni tocar inventario desde la web. Detalle y fuentes: `docs/odoo-pancake-ecosistema.md`.
+
 ## 30/11/2026 — Carrito de Shopify y favoritos
 
 La ficha convencional y la cabecera usan el carrito nativo de Shopify. Las cantidades y variantes se conservan al abrir la solicitud con el asesor. Las rutas publicitarias de PVC y SPC conservan su recorrido.

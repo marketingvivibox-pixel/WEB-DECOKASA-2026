@@ -1,3 +1,8 @@
+## 01/12/2026 — Nota Odoo–Pancake
+
+- [x] Documentados los módulos de Odoo Apps, los repositorios abiertos y las APIs de Pancake POS e inbox en `docs/odoo-pancake-ecosistema.md`. Solo investigación, sin cambios en el tema, Odoo ni Pancake.
+- [ ] Confirmar la versión de Odoo de producción y pruebas, consultar compatibilidad 18.0 y precios con los autores y decidir la ruta de integración.
+
 ## 30/11/2026 — Carrito Shopify y favoritos
 
 - [x] Alta de variantes y edición de cantidades conectadas a Shopify. Panel de carrito y página /cart, con acceso a la solicitud del asesor conservando la variante y cantidad elegidas.
