@@ -172,7 +172,7 @@
           <noscript><p>Activa JavaScript para agregar este producto al carrito.</p></noscript>
         {% else %}
           <a class="button yellow product-cta" href="https://wa.me/51914158674?text={{ 'Hola, quisiera consultar por ' | append: product.title | append: ' ' | append: current_variant.title | url_encode }}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
-        {% endif %>
+        {% endif %}
         </div>
         {% assign goal_cents = product.price_max | times: 1.8 | round %}
         {% if goal_cents > 0 and price_pending != true %}
@@ -248,10 +248,10 @@
         <div class="product-purchase-footer">
         <div class="product-estimate-card" data-estimated-bar>
           <div class="estimate-line">
-            <span class="estimate-title" data-estimated-label>Monto estimado a pagar:</span>
+            <span class="estimate-title" data-estimated-label>Total de esta selección</span>
             <strong class="estimate-amount" data-estimated-amount>{% if price_pending %}Por confirmar{% else %}{{ current_variant.price | money_with_currency }}{% endif %}</strong>
           </div>
-          <div class="estimate-breakdown" data-estimated-breakdown>{% if price_pending %}1 caja · Precio a consultar{% else %}1 unidad × {{ current_variant.price | money_with_currency }}{% endif %}</div>
+          <div class="estimate-breakdown" data-estimated-breakdown>{% if price_pending %}{% if has_floor_calculator %}1 caja{% else %}1 unidad{% endif %} · Precio a consultar{% else %}1 unidad × {{ current_variant.price | money_with_currency }}{% endif %}</div>
         </div>
       <a class="button yellow request-continue" href="{{ routes.cart_url }}">Ver carrito</a>
         {% if current_variant == blank %}<p class="error">Esta combinación no existe. Elige otra presentación.</p>{% endif %}
