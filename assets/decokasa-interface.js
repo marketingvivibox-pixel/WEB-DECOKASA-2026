@@ -239,7 +239,10 @@
     const activeInDrawer = dialog.contains(focused);
     const activeView = activeInDrawer ? mount : page;
     const index = key && activeView ? [...activeView.querySelectorAll('[data-dk-line]')].findIndex(row => row.dataset.key === key) : -1;
-    if (page) page.replaceWith(view.cloneNode(true));
+    if (page) {
+      page.replaceWith(view.cloneNode(true));
+      document.dispatchEvent(new CustomEvent('decokasa:cart-updated'));
+    }
     mount.replaceChildren(view);
     refreshCartCount(Number(view.dataset.count));
     renderCart();

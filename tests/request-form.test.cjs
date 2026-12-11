@@ -102,7 +102,7 @@ test('Compra revalida importes, impide doble envÃ­o y solo transmite la intenciÃ
     if (failure) throw Error('offline');
     return {ok:true,text:async()=>refreshed};
   };
-  vm.runInNewContext(read('assets/decokasa-interface.js'),{document,window,DOMParser,URL,URLSearchParams,location:{origin,href:origin+'/cart'},matchMedia:()=>({matches:false,addEventListener(){}}),fetch});
+  vm.runInNewContext(read('assets/decokasa-interface.js'),{document,window,CustomEvent:window.CustomEvent,DOMParser,URL,URLSearchParams,location:{origin,href:origin+'/cart'},matchMedia:()=>({matches:false,addEventListener(){}}),fetch});
   const submit=()=>{
     const form=document.querySelector('.dk-page form');
     form.action='/cart';

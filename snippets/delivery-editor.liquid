@@ -1,0 +1,338 @@
+{% doc %}
+  Herramienta de tarifas para el editor del tema. El visitante solo recibe el mapa de compra.
+{% enddoc %}
+{% if request.design_mode and settings.delivery_service_url == blank %}
+  <div id="DkDeliveryStudio">
+    <button type="button" data-edit-rates>Editar mapa de delivery</button>
+    <dialog aria-label="Editor de tarifas de delivery">
+      <div class="dk-toolbar">
+        <span>Para aplicar los cambios, copia el tarifario y pégalo en <strong>Configuración del tema → Delivery de Lima y Callao → Tarifario</strong>. Guarda el tema.</span>
+        <button type="button" data-copy-rates disabled>Copiar tarifario</button>
+        <button type="button" data-close-rates>Cerrar</button>
+      </div>
+      <textarea readonly aria-label="Tarifario para guardar en Shopify" hidden></textarea>
+      <iframe title="Editor de distritos y sectores" sandbox="allow-scripts allow-downloads" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </dialog>
+    <template data-studio-body>
+      <link rel="stylesheet" href="{{ 'delivery-leaflet.css' | asset_url }}">
+      <link rel="stylesheet" href="{{ 'delivery-editor-geoman.css' | asset_url }}">
+      <link rel="stylesheet" href="{{ 'delivery-editor.css' | asset_url }}">
+      <div hidden id="dkData" data-rates="{{ settings.delivery_rates | escape }}"
+        data-geo1="{{ 'delivery-lima-1.json' | asset_url }}" data-geo2="{{ 'delivery-lima-2.json' | asset_url }}"
+        data-geo3="{{ 'delivery-lima-3.json' | asset_url }}"></div>
+<header class="top">
+  <div class="brand"><strong>DECOKASA</strong><span></span><h1>Tarifas de delivery · Borrador</h1></div>
+  <nav aria-label="Vista">
+    <button data-act="admin" aria-pressed="true"><i data-i="pencil-line"></i>Editar zonas</button>
+    <button data-act="test" aria-pressed="false"><i data-i="map-pin"></i>Probar tarifa</button>
+  </nav>
+  <div class="storage">
+    <span class="local" id="local"><i data-i="circle-check"></i>Conectando…</span>
+    <button class="secondary" data-act="more" aria-expanded="false" aria-label="Opciones de respaldo"><i data-i="hard-drive"></i><span>Respaldo</span><i data-i="chevron-down"></i></button>
+    <div class="pop" id="backup" hidden>
+      <button data-act="export"><i data-i="download"></i>Exportar tarifas</button>
+      <button data-act="import"><i data-i="upload"></i>Importar respaldo</button>
+      <button data-act="info"><i data-i="info"></i>Ayuda y fuentes</button>
+    </div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main>
+  <section class="workspace" aria-label="Mapa de zonas">
+    <div id="map" aria-label="Mapa interactivo de Lima y Callao"></div>
+    <div class="maptools">
+      <div class="search">
+        <div class="searchbar"><i data-i="search"></i><input type="search" id="search" autocomplete="off" placeholder="Buscar distrito o sector" aria-label="Buscar distrito o sector"><button data-act="closeSearch" aria-label="Cerrar búsqueda" hidden><i data-i="x"></i></button></div>
+        <div id="results" class="pop" hidden></div>
+      </div>
+      <div class="layers"><button class="mapbutton" data-act="layers" aria-label="Capas del mapa" title="Capas del mapa" aria-expanded="false"><i data-i="layers"></i></button>
+        <div class="pop" id="layers" hidden><b>Capas del mapa</b>
+          <label><input type="checkbox" id="streets" checked>Calles y avenidas</label>
+          <label><input type="checkbox" id="names" checked>Nombres y tarifas</label>
+          <label><input type="checkbox" id="sectors" checked>Sectores</label>
+        </div>
+      </div>
+    </div>
+    <div id="tip" hidden></div>
+    <div class="mapzoom">
+      <button class="mapbutton" data-act="fit" title="Ver Lima y Callao completos" aria-label="Ver Lima y Callao completos"><i data-i="scan"></i></button>
+      <div><button data-act="in" aria-label="Acercar"><i data-i="plus"></i></button><button data-act="out" aria-label="Alejar"><i data-i="minus"></i></button></div>
+    </div>
+    <div id="legend"><button data-act="legend" aria-expanded="true"><span>Tarifas en soles</span><i data-i="chevron-down"></i></button>
+      <div class="ranges"><span><i class="sw low"></i>Hasta S/ 10</span><span><i class="sw mid"></i>De S/ 10,01 a 15</span><span><i class="sw high"></i>De S/ 15,01 a 20</span><span><i class="sw topfee"></i>Más de S/ 20</span><span><i class="sw pending"></i>Sin tarifa</span><span><i class="sw blocked"></i>Sin cobertura</span></div>
+    </div>
+    <div id="offline" hidden>Calles no disponibles · Límites locales</div>
+  </section>
+  <aside id="panel" aria-label="Configuración y cotización"><div class="loading">Cargando los 50 distritos…</div></aside>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+      <template id="license"><pre>Distritos de Lima y Callao · joseluisq/peru-geojson-datasets · Nombres normalizados y propiedades adaptadas
+https://github.com/joseluisq/peru-geojson-datasets/blob/2c2a8ae7dc317767a389a37b6b5ef4d3fc51ec16/lima_callao_distritos.geojson
+
+The MIT License (MIT)
+
+Copyright (c) 2019-present Jose Quintana &lt;https://git.io/joseluisq&gt;
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+
+Leaflet 1.9.4
+
+BSD 2-Clause License
+
+Copyright (c) 2010-2023, Volodymyr Agafonkin
+Copyright (c) 2010-2011, CloudMade
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+
+Turf.js 6.5.0
+
+The MIT License (MIT)
+
+Copyright (c) 2019 Morgan Herlocker
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+
+Leaflet-Geoman Free
+
+MIT License
+
+Copyright (c) 2017 Sumit Kumar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+
+Lucide
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION AND CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.</pre></template>
+      <script src="{{ 'delivery-leaflet.js' | asset_url }}" defer></script>
+      <script src="{{ 'delivery-editor-geoman.js' | asset_url }}" defer></script>
+      <script src="{{ 'delivery-editor-turf.js' | asset_url }}" defer></script>
+      <script src="{{ 'delivery-editor-rules.js' | asset_url }}" defer></script>
+      <script src="{{ 'delivery-core.js' | asset_url }}" defer></script>
+      <script src="{{ 'delivery-editor-panel.js' | asset_url }}" defer></script>
+    </template>
+  </div>
+  <style>
+    #DkDeliveryStudio button {border:1px solid #d2d8df;border-radius:9px;background:white;color:#14253c;font:600 14px system-ui;padding:11px 15px;cursor:pointer}
+    #DkDeliveryStudio button:disabled {opacity:.5}
+    #DkDeliveryStudio [data-edit-rates] {position:fixed;z-index:20000;right:18px;bottom:24px;box-shadow:0 3px 20px #13264026}
+    #DkDeliveryStudio [data-copy-rates],#DkDeliveryStudio [data-edit-rates] {background:#ffce14}
+    #DkDeliveryStudio dialog {width:96vw;max-width:96vw;height:94dvh;max-height:94dvh;border:none;border-radius:14px;padding:0;margin:auto;background:white}
+    #DkDeliveryStudio dialog[open] {display:flex;flex-direction:column}
+    #DkDeliveryStudio dialog::backdrop {background:#10274280}
+    #DkDeliveryStudio .dk-toolbar {padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:14px/1.35 system-ui;color:#14253c;border-bottom:1px solid #d2d8df}
+    #DkDeliveryStudio .dk-toolbar span {flex:1 1 300px}
+    #DkDeliveryStudio iframe {border:0;display:block;width:100%;min-height:0;flex:1}
+    #DkDeliveryStudio textarea:not([hidden]) {margin:4px 12px;height:62px}
+  </style>
+  <script src="{{ 'delivery-editor.js' | asset_url }}" defer></script>
+{% endif %}

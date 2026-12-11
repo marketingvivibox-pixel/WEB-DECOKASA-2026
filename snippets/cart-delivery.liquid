@@ -1,0 +1,55 @@
+{% doc %}
+  Optional shipping estimate. Keep coordinates outside the checkout form.
+  @param {cart} cart - Shopify cart
+{% enddoc %}
+{{ 'delivery.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'delivery-core.js' | asset_url }}" defer></script>
+<script src="{{ 'delivery.js' | asset_url }}" defer></script>
+<script src="{{ 'cart-delivery.js' | asset_url }}" defer></script>
+<details id="envio-lima" class="request-form-box dk-map" data-cart-delivery{% if cart.item_count == 0 %} hidden{% endif %}>
+  <summary>Consultar envío en Lima y Callao</summary>
+  <p>Marca un punto para estimar el envío. El mapa es orientativo. Al continuar la compra, ingresa la dirección y revisa la tarifa final en Shopify.</p>
+  <p>Para varias direcciones, cotiza cada destino y coordina la entrega <a href="https://wa.me/51914158674?text=Hola%2C%20quisiera%20coordinar%20mi%20env%C3%ADo." target="_blank" rel="noopener noreferrer">por WhatsApp</a>.</p>
+          <div class="dk-delivery" data-dk-delivery data-service="{{ settings.delivery_service_url | escape }}"
+            data-tariffs="{{ settings.delivery_rates | escape }}"
+            data-lima-one="{{ 'delivery-lima-1.json' | asset_url | escape }}"
+            data-lima-two="{{ 'delivery-lima-2.json' | asset_url | escape }}"
+            data-lima-three="{{ 'delivery-lima-3.json' | asset_url | escape }}"
+            data-map-js="{{ 'delivery-leaflet.js' | asset_url | escape }}" data-map-css="{{ 'delivery-leaflet.css' | asset_url | escape }}">
+            <input type="hidden" data-region value="local">
+            <div data-delivery-panel>
+              <div data-stop-tabs role="group" aria-label="Destinos del pedido"></div>
+              <div class="dk-info">
+                <strong data-stop-title>Entrega 1</strong>
+                <button type="button" data-stop-remove hidden>Quitar destino</button>
+              </div>
+              <label>Acercar el mapa a un distrito
+                <select data-district-search><option value="">Todos los distritos</option></select>
+              </label>
+              <p>Marca la entrada del domicilio o mueve el pin.</p>
+              <div data-delivery-map role="region" aria-label="Mapa de entrega de Lima y Callao" tabindex="0"></div>
+              <button type="button" data-map-center>Usar el centro del mapa</button>
+              <p data-map-warning role="status" hidden></p>
+              <p data-quote role="status">Cargando el mapa y las tarifas…</p>
+              <button type="button" data-retry hidden>Volver a intentar</button>
+            </div>
+          </div>
+          <div data-delivery-address hidden>
+            <input type="hidden" name="department">
+            <input type="hidden" name="province">
+            <input type="hidden" name="district">
+          </div>
+          <div class="dk-delivery" data-delivery-split>
+            <div data-assignments></div>
+            <button type="button" data-add-stop>+ Agregar otra entrega</button>
+            <div data-confirm-stop hidden>
+              <strong>¿Dividir el pedido entre varias direcciones?</strong>
+              <p>Cada destino tendrá su propio costo de delivery. Distribuye los productos entre las entregas.</p>
+              <button type="button" data-cancel-stop>Cancelar</button>
+              <button type="button" data-accept-stop>Confirmar otra entrega</button>
+            </div>
+            <div data-delivery-total aria-live="polite"></div>
+          </div>
+          <p data-delivery-error role="alert" tabindex="-1" hidden></p>
+          <input type="hidden" name="delivery_plan" disabled>
+</details>

@@ -9,9 +9,11 @@
     "start": "tsx server.ts",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "test": "node --test tests/store.test.cjs tests/ui.test.cjs tests/catalog.test.cjs tests/catalog-colors.test.cjs tests/product.test.cjs tests/request-form.test.cjs tests/spc.test.cjs tests/pvc.test.cjs tests/libro-reclamaciones.test.cjs && node integrations/libro-reclamaciones/verificar-respaldo.cjs",
+    "test": "node --test tests/store.test.cjs tests/ui.test.cjs tests/catalog.test.cjs tests/catalog-colors.test.cjs tests/product.test.cjs tests/request-form.test.cjs tests/spc.test.cjs tests/pvc.test.cjs tests/libro-reclamaciones.test.cjs && node integrations/libro-reclamaciones/verificar-respaldo.cjs && npm run test:delivery",
     "test:libro": "node integrations/libro-reclamaciones/ejecutar-pruebas.cjs",
-    "sync:preview": "node scripts/sync_preview.cjs"
+    "sync:preview": "node scripts/sync_preview.cjs",
+    "test:delivery": "node --test tests/delivery.test.cjs tests/delivery-form.test.cjs tests/delivery-server.test.cjs",
+    "delivery": "node integrations/delivery/server.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

@@ -1,3 +1,11 @@
+## 11/12/2026 — Carrito único y finalización de compra
+
+La ficha convencional, el catálogo y la selección de cajas de la landing SPC usan el carrito de Shopify. El panel y la página del carrito muestran la misma sección. Los datos de contacto, la dirección, la tarifa definitiva y el pago corresponden al checkout de Shopify. Abrir el checkout no acredita una venta. El tema no marca pedidos pagados ni dispara eventos de compra.
+
+El mapa se consulta de forma opcional desde el carrito. Calcula una referencia con el tarifario configurado y permite explorar varios destinos. El cliente debe coordinar un reparto múltiple con un asesor. Las coordenadas y el reparto del mapa no se envían al checkout. Se mantiene la herramienta de edición de sectores en el editor de productos.
+
+La ficha ofrece asesoría cuando falta SKU, stock o precio. El carrito del tema impide continuar si el precio por cajas es mayor que el publicado para el acabado. La validación final de precios y descuentos corresponde a Shopify. Configurar el descuento real, activar Culqi y validar adelantos, envío y recepción por los sistemas de pedidos son trabajos separados.
+
 ## 01/12/2026 — Investigación Odoo–Pancake para fases posteriores
 
 Nota de referencia para integrar Odoo y Pancake al ecosistema más adelante. No hay integración oficial. Los módulos comerciales de Odoo Apps (`biz_pancake_pos`, `biz_pancake_base`, `pancake_connector`) solo están publicados para Odoo 19.0, mientras que la instancia prevista es 18.0+e. El repositorio abierto DuyAn CRM (`CRM_DAC`, Odoo 18) sincroniza el inbox de Pancake. Nada instalado, comprado ni aprobado. Un conector POS bidireccional chocaría con la regla de no crear pedidos ni tocar inventario desde la web. Detalle y fuentes: `docs/odoo-pancake-ecosistema.md`.

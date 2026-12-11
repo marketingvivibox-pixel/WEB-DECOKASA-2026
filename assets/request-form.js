@@ -26,10 +26,15 @@
     }
     lines.push('', `Nombre: ${value('name')}`, `Teléfono: ${value('phone')}`);
     if (value('email')) lines.push(`Correo: ${value('email')}`);
-    lines.push(`Dirección: ${value('street_address')}`);
-    if (value('address_details')) lines.push(`Interior o urbanización: ${value('address_details')}`);
-    lines.push(`Distrito: ${value('district')}`, `Provincia: ${value('province')}`, `Departamento: ${value('department')}`);
-    if (value('address_reference')) lines.push(`Referencia de entrega: ${value('address_reference')}`);
+    const deliverySummary = form.decokasaDelivery?.summary();
+    if (deliverySummary) {
+      lines.push(...deliverySummary);
+    } else {
+      lines.push(`Dirección: ${value('street_address')}`);
+      if (value('address_details')) lines.push(`Interior o urbanización: ${value('address_details')}`);
+      lines.push(`Distrito: ${value('district')}`, `Provincia: ${value('province')}`, `Departamento: ${value('department')}`);
+      if (value('address_reference')) lines.push(`Referencia de entrega: ${value('address_reference')}`);
+    }
     if (value('comment')) lines.push(`Comentario: ${value('comment')}`);
     lines.push('', 'Vista previa de prueba: no confirma el teléfono, la disponibilidad ni el importe.');
     return lines.join('\n');
@@ -61,6 +66,9 @@
       back.hidden = current === 0;
       next.hidden = current === steps.length - 1;
       submit.hidden = current !== steps.length - 1;
+      if (current === steps.length - 1 && form.querySelector('[data-dk-delivery]')) {
+        window.DecokasaDelivery?.mount(form)?.enter();
+      }
       if (focus) {
         steps[current].querySelector('[data-request-step-heading]')?.focus();
         const dialog = form.closest('dialog');
@@ -90,6 +98,18 @@
         event.stopImmediatePropagation();
         if (validStep(current)) showStep(current + 1, true);
         return;
+      }
+      if (form.querySelector('[data-dk-delivery]')) {
+        if (!form.decokasaDelivery || !form.decokasaDelivery.beforeSubmit()) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          if (!form.decokasaDelivery) {
+            const error = form.querySelector('[data-delivery-error]');
+            error.textContent = 'No se pudo iniciar el mapa. Vuelve a cargar la página.';
+            error.hidden = false;
+          }
+          return;
+        }
       }
       for (let i = 0; i < steps.length; i += 1) {
         if (!validStep(i)) {

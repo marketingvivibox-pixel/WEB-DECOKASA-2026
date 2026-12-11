@@ -78,7 +78,7 @@
             {% if section.settings.show_compare_price != false and current_variant.compare_at_price > current_variant.price %}<s class="product-compare-price">{{ current_variant.compare_at_price | money_with_currency }}</s>{% endif %}
           {% else %}<span class="product-price">Precio a consultar</span>{% endif %}
         </div>
-      <p class="product-price-note">Revisa el costo de envío antes de pagar.</p>
+      <p class="product-price-note">{{ section.settings.price_note | default: 'Revisa el costo de envío antes de pagar.' | escape }}</p>
         {% unless product.has_only_default_variant %}
           <div class="product-options" aria-label="Presentaciones">
             {% for option in product.options_with_values %}
@@ -253,7 +253,7 @@
           </div>
           <div class="estimate-breakdown" data-estimated-breakdown>{% if price_pending %}{% if has_floor_calculator %}1 caja{% else %}1 unidad{% endif %} · Precio a consultar{% else %}1 unidad × {{ current_variant.price | money_with_currency }}{% endif %}</div>
         </div>
-      <a class="button yellow request-continue" href="{{ routes.cart_url }}">Ver carrito</a>
+      <a class="button yellow request-continue" href="{{ routes.cart_url }}">{{ section.settings.cta_label | default: 'Ver carrito' | escape }}</a>
         {% if current_variant == blank %}<p class="error">Esta combinación no existe. Elige otra presentación.</p>{% endif %}
       <p class="interface-delivery">{% render 'icon', name: 'box' %} Indica tus datos de contacto y entrega al continuar la compra.</p>
         </div>

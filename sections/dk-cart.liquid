@@ -51,7 +51,7 @@
                 assign can_pay = false
               endif
             -%}
-            <li class="dk-line" data-dk-line data-key="{{ item.key | escape }}" data-qty="{{ item.quantity }}" data-cost="{{ item.final_line_price }}"{% if warning != blank %} data-blocked{% endif %}>
+            <li class="dk-line" data-dk-line data-key="{{ item.key | escape }}" data-qty="{{ item.quantity }}" data-sku="{{ code | escape }}" data-label="{{ label | escape }}" data-cost="{{ item.final_line_price }}"{% if warning != blank %} data-blocked{% endif %}>
               <a class="dk-image" href="{{ item.url | escape }}" aria-label="{{ label | escape }}">
                 {% if picture %}
                   {{ picture | image_url: width: 240 | image_tag: loading: 'lazy', widths: '96,144,200,240', sizes: '100px', alt: '' }}
@@ -95,9 +95,10 @@
           {% for discount in cart.cart_level_discount_applications %}<small>{{ discount.title | escape }}</small>{% endfor %}
         {% endif %}
         <div><span>Envío</span><span>Por calcular</span></div>
+        {% unless settings.delivery_map == false %}<a class="dk-map-link" href="{{ routes.cart_url }}#envio-lima">Consultar envío en Lima y Callao</a>{% endunless %}
         <div class="dk-total"><span>Subtotal</span><strong>{{ cart.total_price | money_with_currency }}</strong></div>
         {% if can_pay %}
-          <p>Completa tus datos y revisa el envío antes de pagar.</p>
+          <p>Ingresa tus datos y revisa el envío. Si no ves un medio de pago disponible, escríbenos por WhatsApp.</p>
           <button type="submit" name="checkout" class="dk-primary" data-dk-checkout>Continuar compra <span aria-hidden="true">→</span></button>
         {% else %}
           <p role="status">Revisa los artículos señalados o retíralos para continuar con el resto.</p>

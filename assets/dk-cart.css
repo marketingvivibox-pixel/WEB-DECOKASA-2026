@@ -57,3 +57,10 @@
   .dk-page .dk-cart .dk-sum { grid-column:2; text-align:left; }
   .dk-page .dk-cart .dk-summary { padding:16px; }
 }
+
+.dk-map-link,.dk-map a { font-size:14px; color:#194e84; text-decoration:underline; text-underline-offset:3px; }
+.dk-page .dk-map { max-width:820px; margin-top:26px; padding:18px; border:1px solid #d6dce6; border-radius:14px; scroll-margin-top:145px; }
+.dk-page .dk-map summary { cursor:pointer; font-size:17px; font-weight:700; }
+.dk-page .dk-map .dk-delivery label { display:grid; gap:6px; }
+.dk-page .dk-map .dk-delivery select { max-width:100%; padding:10px; border:1px solid #bac5ce; border-radius:8px; }
+.dk-page .dk-map .dk-warning { display:block; }

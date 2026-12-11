@@ -36,6 +36,7 @@ async function run(browser, width) {
     const html=body=>route.fulfill({contentType:'text/html; charset=utf-8',body});
     if(url.origin!=='https://test.invalid')return route.abort();
     if(/^\/assets\/[a-z-]+\.(css|js)$/.test(p))return route.fulfill({contentType:p.endsWith('css')?'text/css':'text/javascript',body:read(p.slice(1))});
+    if (/^\/assets\/delivery-lima-[123]\.json$/.test(p)) return route.fulfill({contentType:'application/json',body:read(p.slice(1))});
     if(p==='/products/silla')return html(layout(detail+'<div data-interface-title="Silla"><a data-interface-card-add data-available="true" data-variant="102" href="/products/silla?variant=102"><span data-card-action-label>Ver</span></a></div>'));
     if(p==='/cart.js')return route.fulfill({json:getCart()});
     if(p==='/cart/add.js'){
@@ -63,7 +64,7 @@ async function run(browser, width) {
       return html('<h1 id="intent">Checkout</h1>');
     }
     if(p==='/cart' && url.searchParams.get('section_id')==='dk-cart')return html(await render());
-    if(p==='/cart')return html(layout('<main class="wrap dk-page"><p data-cart-page-message hidden></p>'+await render()+'</main>'));
+    if(p==='/cart')return html(layout('<main class="wrap dk-page"><p data-cart-page-message hidden></p>'+await render()+await liquid.renderFile('cart-delivery',{cart:getCart(),settings:{delivery_rates:''}})+'</main>'));
     return route.fulfill({status:204});
   });
   const wait = (count,scope='#InterfaceCart')=>page.waitForSelector(scope+' [data-dk-content][data-count="'+count+'"][aria-busy="false"]');
@@ -90,15 +91,23 @@ async function run(browser, width) {
   await page.waitForSelector('.dk-page [data-dk-line]');
   await fit('.dk-page');
   await fit('.dk-page .dk-cart');
+  await page.click('.dk-page .dk-map-link');
+  await page.waitForFunction(()=>document.querySelectorAll('[data-district-search] option').length===51);
+  assert.equal(await page.locator('[data-cart-delivery]').evaluate(el=>el.decokasaRequestItems().length),2);
+  await page.click('[data-map-center]');
+  await page.waitForFunction(()=>document.querySelector('[data-quote]').textContent.includes('cotizar'));
+  assert.equal(await page.locator('[data-dk-order] [name=delivery_plan]').count(),0);
+  await fit('.dk-page');
   await page.click('.dk-page [data-key="101:one"] [data-dk-remove]');
   await wait(2,'.dk-page');
   assert.equal(items.length,1);
   assert.equal(items[0].variant_id,102);
+  assert.equal(await page.locator('[data-cart-delivery]').evaluate(el=>el.decokasaRequestItems().length),1);
   await page.click('.dk-page [data-dk-checkout]');
   await page.waitForSelector('#intent');
   assert.equal(submissions,1);
   assert.deepEqual(errors,[]);
-  console.log('Chrome '+width+'px OK: product, card, drawer, stock rejection, cart, checkout intent');
+  console.log('Chrome '+width+'px OK: product, card, drawer, stock rejection, cart, Lima map, checkout intent');
   await page.close();
 }
 (async()=>{
