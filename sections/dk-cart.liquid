@@ -98,7 +98,7 @@
         {% unless settings.delivery_map == false %}<a class="dk-map-link" href="{{ routes.cart_url }}#envio-lima">Consultar envío en Lima y Callao</a>{% endunless %}
         <div class="dk-total"><span>Subtotal</span><strong>{{ cart.total_price | money_with_currency }}</strong></div>
         {% if can_pay %}
-          <p>Ingresa tus datos y revisa el envío. Si no ves un medio de pago disponible, escríbenos por WhatsApp.</p>
+          <p>Paga con Yape o tarjeta a través de Culqi.</p>
           <button type="submit" name="checkout" class="dk-primary" data-dk-checkout>Continuar compra <span aria-hidden="true">→</span></button>
         {% else %}
           <p role="status">Revisa los artículos señalados o retíralos para continuar con el resto.</p>
