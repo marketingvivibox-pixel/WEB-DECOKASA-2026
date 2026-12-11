@@ -1,0 +1,23 @@
+name: Pruebas de compra
+on:
+  push:
+    branches: ['codex/carrito-unificado-20261211']
+permissions:
+  contents: read
+jobs:
+  tienda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix integrations/libro-reclamaciones/pruebas --ignore-scripts --no-audit --no-fund
+      - name: Vistas y pruebas de la tienda
+        run: |
+          export NODE_PATH="$PWD/integrations/libro-reclamaciones/pruebas/node_modules"
+          npm run sync:preview
+          npm test
