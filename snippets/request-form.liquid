@@ -1,125 +1,34 @@
 {% doc %}
-  Renders the simulated purchase request in three steps.
+  Choose a finish and add the calculated boxes to Shopify's cart.
   @param {product} product - Product used to initialize the selection and estimate.
   @param {string} section_id - Section identifier used to label the dialog.
   @param {boolean} [price_pending] - Show an unconfirmed total for an unpriced floor design.
   @param {number} [coverage_m2] - Fallback coverage per box; native variant and product values take priority.
   @param {boolean} [all_variants] - Offer every native finish in the advertising landing.
 {% enddoc %}
-{% unless settings.delivery_map == false %}
-  {{ 'delivery.css' | asset_url | stylesheet_tag }}
-  <script src="{{ 'delivery-core.js' | asset_url }}" defer></script>
-  <script src="{{ 'delivery.js' | asset_url }}" defer></script>
-{% endunless %}
 <div class="form-box request-form-box" id="solicitud">
-  <h2 id="RequestTitle-{{ section_id }}">Solicita tu compra</h2>
-  <p class="request-intro">Completa los pasos para preparar tu solicitud.</p>
-  <p class="request-demo-note">Formulario de prueba: usa datos ficticios. La solicitud no se envía.</p>
-
-  <div class="request-progress" aria-label="Progreso de la solicitud">
-    <p class="request-progress-count" data-request-progress aria-live="polite">Paso 1 de 3</p>
-    <ol class="request-progress-list">
-      <li data-request-progress-item aria-current="step"><span>1</span> Pedido</li>
-      <li data-request-progress-item><span>2</span> Contacto</li>
-      <li data-request-progress-item><span>3</span> Entrega</li>
-    </ol>
-  </div>
-
-  <form data-request-form data-product-id="{{ product.id }}" data-product-title="{{ product.title | escape }}" data-quantity-prices="{{ product.metafields.decokasa.quantity_prices.value | json | escape }}" data-currency="{{ cart.currency.iso_code | default: shop.currency | default: 'PEN' }}" action="#solicitud" method="post" novalidate>
+  <h2 id="RequestTitle-{{ section_id }}">Revisa tus cajas</h2>
+  <p class="request-intro">Elige un acabado y comprueba la cantidad antes de agregarlo al carrito.</p>
+  <form data-request-form data-quantity-prices="{{ product.metafields.decokasa.quantity_prices.value | json | escape }}" data-currency="{{ cart.currency.iso_code | default: shop.currency | default: 'PEN' }}" action="{{ routes.cart_add_url }}" method="post">
+    <input type="hidden" name="return_to" value="{{ routes.cart_url }}">
     <fieldset disabled class="request-fieldset">
-      <div class="request-step" data-request-step>
-        <h3 tabindex="-1" data-request-step-heading>Revisa tu pedido</h3>
-        <p>Esta es la cantidad y el importe estimado de tu selección.</p>
+      <div class="request-step">
         <div class="form-estimate-summary" data-form-estimate-summary>
-          <span class="form-summary-qty">Cantidad seleccionada: <strong data-form-qty>1 unidad</strong></span>
+          <span class="form-summary-qty">Cantidad seleccionada: <strong data-form-qty>1 caja</strong></span>
           <span class="form-summary-total">Total estimado: <strong data-form-total>{% if price_pending %}Por confirmar{% else %}{{ product.selected_or_first_available_variant.price | money_with_currency }}{% endif %}</strong></span>
         </div>
-        <div data-request-items></div>
-        <label data-request-variant>Presentación<select name="variant_id">
+        <label>Acabado<select name="id" required>
           {% assign selected_variant = product.selected_or_first_available_variant %}
           {% for variant in product.variants %}
             {% if all_variants or variant.id == selected_variant.id %}
-              <option value="{{ variant.id }}" data-price="{{ variant.price }}" data-sku="{{ variant.sku | escape }}" data-coverage="{{ variant.metafields.decokasa.coverage_m2.value | default: product.metafields.decokasa.coverage_m2.value | default: coverage_m2 }}" {% if variant.id == selected_variant.id %}selected{% endif %}>{{ variant.title | escape }}</option>
+              <option value="{{ variant.id }}" data-buyable="{% if variant.available and variant.sku != blank and variant.price > 0 %}true{% else %}false{% endif %}" data-price="{{ variant.price }}" data-sku="{{ variant.sku | escape }}" data-coverage="{{ variant.metafields.decokasa.coverage_m2.value | default: product.metafields.decokasa.coverage_m2.value | default: coverage_m2 }}" {% if variant.id == selected_variant.id %}selected{% endif %}>{{ variant.title | escape }}</option>
             {% endif %}
           {% endfor %}
         </select></label>
         <label data-request-quantity>Cantidad<input name="quantity" type="number" min="1" max="1000000" step="1" value="1" required></label>
       </div>
-      <div class="request-step" data-request-step hidden>
-        <h3 tabindex="-1" data-request-step-heading>Datos de contacto</h3>
-        <p>Indícanos cómo podría contactarte un asesor.</p>
-        <label>Nombre<input name="name" autocomplete="name" maxlength="100" required></label>
-        <label>Teléfono o WhatsApp<input name="phone" type="tel" autocomplete="tel" minlength="7" maxlength="25" required title="Ingresa tu número de contacto."></label>
-        <label>Correo (opcional)<input name="email" type="email" autocomplete="email" maxlength="180"></label>
-      </div>
-      <div class="request-step" data-request-step hidden>
-        <h3 tabindex="-1" data-request-step-heading>Entrega y confirmación</h3>
-        <p>Cuéntanos dónde recibirías tu pedido.</p>
-        {% unless settings.delivery_map == false %}
-          <div class="dk-delivery" data-dk-delivery data-service="{{ settings.delivery_service_url | escape }}"
-            data-tariffs="{{ settings.delivery_rates | escape }}"
-            data-lima-one="{{ 'delivery-lima-1.json' | asset_url | escape }}"
-            data-lima-two="{{ 'delivery-lima-2.json' | asset_url | escape }}"
-            data-lima-three="{{ 'delivery-lima-3.json' | asset_url | escape }}"
-            data-map-js="{{ 'delivery-leaflet.js' | asset_url | escape }}" data-map-css="{{ 'delivery-leaflet.css' | asset_url | escape }}">
-            <label>Zona de entrega
-              <select data-region>
-                <option value="local">Lima Metropolitana y Callao</option>
-                <option value="other">Otra provincia · cotizar con un asesor</option>
-                <option value="assisted">Ingresar dirección sin mapa · cotización pendiente</option>
-              </select>
-            </label>
-            <div data-delivery-panel>
-              <div data-stop-tabs role="group" aria-label="Destinos del pedido"></div>
-              <div class="dk-info">
-                <strong data-stop-title>Entrega 1</strong>
-                <button type="button" data-stop-remove hidden>Quitar destino</button>
-              </div>
-              <label>Acercar el mapa a un distrito
-                <select data-district-search><option value="">Todos los distritos</option></select>
-              </label>
-              <p>Marca la entrada del domicilio o mueve el pin. Verifica la calle y el número antes de continuar.</p>
-              <div data-delivery-map role="region" aria-label="Mapa de entrega de Lima y Callao" tabindex="0"></div>
-              <button type="button" data-map-center>Usar el centro del mapa</button>
-              <p data-map-warning role="status" hidden></p>
-              <p data-quote role="status">Cargando el mapa y las tarifas…</p>
-              <button type="button" data-retry hidden>Volver a intentar</button>
-            </div>
-          </div>
-        {% endunless %}
-        <div data-delivery-address>
-          <label>Departamento<input name="department" autocomplete="address-level1" maxlength="100" required></label>
-          <label>Provincia<input name="province" autocomplete="address-level2" maxlength="100" required></label>
-          <label>Distrito<input name="district" autocomplete="address-level3" maxlength="100" required></label>
-          <label>Dirección: calle, avenida o jirón y número<input name="street_address" autocomplete="address-line1" maxlength="180" required></label>
-          <label>Interior, piso, lote o urbanización (opcional)<input name="address_details" autocomplete="address-line2" maxlength="180"></label>
-          <label>Referencia para la entrega (opcional)<input name="address_reference" maxlength="180"></label>
-        </div>
-        {% unless settings.delivery_map == false %}
-          <div class="dk-delivery" data-delivery-split>
-            <div data-assignments></div>
-            <button type="button" data-add-stop>+ Agregar otra entrega</button>
-            <div data-confirm-stop hidden>
-              <strong>¿Dividir el pedido entre varias direcciones?</strong>
-              <p>Cada destino tendrá su propio costo de delivery. Distribuye los productos entre las entregas.</p>
-              <button type="button" data-cancel-stop>Cancelar</button>
-              <button type="button" data-accept-stop>Confirmar otra entrega</button>
-            </div>
-            <div data-delivery-total aria-live="polite"></div>
-          </div>
-          <p data-delivery-error role="alert" tabindex="-1" hidden></p>
-          <input type="hidden" name="delivery_plan" disabled>
-        {% endunless %}
-        <label>Comentario (opcional)<textarea name="comment" maxlength="1000"></textarea></label>
-        <label class="request-consent"><input name="contact_permission" type="checkbox" required><span>Autorizo que un asesor me contacte para atender esta solicitud.</span></label>
-      </div>
-      <div class="request-actions">
-        <button class="request-back" type="button" data-request-back hidden>Anterior</button>
-        <button class="request-next" type="button" data-request-next>Siguiente</button>
-        <button class="request-submit" type="submit" disabled data-enable-form hidden>Simular solicitud</button>
-      </div>
+      <p data-finish-help hidden>Consulta la disponibilidad de este acabado <a href="https://wa.me/51914158674?text=Hola%2C%20quisiera%20consultar%20por%20el%20piso%20SPC" rel="noopener noreferrer" target="_blank">por WhatsApp</a>.</p>
+      <button type="submit" data-enable-form class="button yellow" disabled>Agregar al carrito</button>
     </fieldset>
-    <div data-request-status class="status request-status" tabindex="-1" role="status" hidden></div>
   </form>
-  <noscript><p class="error">Activa JavaScript para probar el formulario. No envíes datos reales.</p></noscript>
 </div>

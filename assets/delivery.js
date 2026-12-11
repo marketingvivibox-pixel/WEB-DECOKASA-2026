@@ -7,7 +7,7 @@
     outside:'Fuera de Lima Metropolitana y Callao. Verifica el punto de entrega.',
     border:'Estás en un límite entre distritos. Mueve el pin a la entrada del inmueble.',
     blocked:'Esta zona está fuera de cobertura. Elige otro punto.',
-    pending:'Delivery por cotizar con un asesor. Puedes continuar con la simulación.'
+    pending:'Delivery por cotizar con un asesor.'
   };
   let library;
   function getMap(config) {
@@ -202,7 +202,7 @@
         openMap();updateGeo();totals();
       } catch {
         snapshot=null;total.textContent='';
-        quote.textContent='No se pudo cargar el mapa o la tarifa. Reintenta o elige «Ingresar dirección sin mapa» para solicitar una cotización.';
+        quote.textContent='No se pudo cargar el mapa o la tarifa. Reintenta o consulta el envío con un asesor.';
         retry.hidden=false;
       } finally {loading=false;}
     }

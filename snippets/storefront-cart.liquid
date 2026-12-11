@@ -7,9 +7,7 @@
   </div>
   <p data-cart-feedback role="status" hidden></p>
   <p data-cart-fallback hidden><a href="{{ routes.cart_url }}">Ir a la página del carrito</a></p>
-  <p data-cart-empty hidden>Tu carrito está vacío.</p>
-  <ol data-cart-items></ol>
-  <p data-cart-next hidden>Abre la ficha para completar tu solicitud con un asesor.</p>
+  <div data-cart-mount></div>
   {% unless cart_preview %}
     {% unless customer %}
       <label class="interface-cart-remember"><input type="checkbox" data-cart-remember> Recordar mi carrito en este navegador</label>

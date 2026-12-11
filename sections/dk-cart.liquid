@@ -1,0 +1,115 @@
+{%- comment -%}The cart page and drawer both use this section. Shopify owns prices and discounts.{%- endcomment -%}
+{%- liquid
+  assign can_pay = true
+  assign savings = cart.original_total_price | minus: cart.total_price
+  assign advisor = 'https://wa.me/51914158674'
+-%}
+<div class="dk-cart" data-dk-content data-count="{{ cart.item_count }}" data-total="{{ cart.total_price }}" data-currency="{{ cart.currency.iso_code | escape }}">
+  {% if cart.item_count == 0 %}
+    <div class="dk-empty">
+      {% render 'icon', name: 'bag' %}
+      <h2>Tu carrito está vacío</h2>
+      <p>Elige tus productos y revisa aquí tu compra.</p>
+      <a class="dk-primary" href="{{ routes.all_products_collection_url }}">Explorar el catálogo</a>
+    </div>
+  {% else %}
+    <form action="{{ routes.cart_url }}" method="post" data-dk-order>
+      <div class="dk-goods">
+        <p class="dk-count">{{ cart.item_count }} {% if cart.item_count == 1 %}artículo{% else %}artículos{% endif %}</p>
+        <ul class="dk-lines" role="list">
+          {% for item in cart.items %}
+            {%- liquid
+              assign warning = ''
+              assign code = item.sku | strip
+              assign label = item.product.title
+              unless item.product.has_only_default_variant
+                assign label = label | append: ' · ' | append: item.variant.title
+              endunless
+              assign picture = item.image | default: item.product.featured_image
+              assign tier = 0
+              assign threshold = 0
+              assign rules = item.product.metafields.decokasa.quantity_prices.value
+              if cart.currency.iso_code == 'PEN'
+                for rule in rules
+                  if rule.min_boxes > threshold and rule.min_boxes <= item.quantity and rule.price_cents > 0
+                    assign tier = rule.price_cents
+                    assign threshold = rule.min_boxes
+                  endif
+                endfor
+              endif
+              assign target = tier | times: item.quantity
+              if item.variant == blank or item.variant.available == false
+                assign warning = 'Agotado. Retira este artículo para continuar.'
+              elsif code == blank or item.original_price <= 0
+                assign warning = 'Este artículo necesita confirmación de un asesor.'
+              elsif item.variant.inventory_management != blank and item.variant.inventory_policy == 'deny' and item.quantity > item.variant.inventory_quantity
+                assign warning = 'La cantidad supera las existencias. Reduce las unidades.'
+              elsif tier > 0 and item.final_line_price > target
+                assign warning = 'Falta aplicar la tarifa por cajas. Confírmala con un asesor antes de pagar.'
+              endif
+              if warning != blank
+                assign can_pay = false
+              endif
+            -%}
+            <li class="dk-line" data-dk-line data-key="{{ item.key | escape }}" data-qty="{{ item.quantity }}" data-sku="{{ code | escape }}" data-label="{{ label | escape }}" data-cost="{{ item.final_line_price }}"{% if warning != blank %} data-blocked{% endif %}>
+              <a class="dk-image" href="{{ item.url | escape }}" aria-label="{{ label | escape }}">
+                {% if picture %}
+                  {{ picture | image_url: width: 240 | image_tag: loading: 'lazy', widths: '96,144,200,240', sizes: '100px', alt: '' }}
+                {% else %}
+                  {% render 'icon', name: 'bag' %}
+                {% endif %}
+              </a>
+              <div class="dk-meta">
+                <a href="{{ item.url | escape }}" class="dk-title">{{ item.product.title | escape }}</a>
+                {% unless item.product.has_only_default_variant %}<span>{{ item.variant.title | escape }}</span>{% endunless %}
+                <span>{{ item.final_price | money }} {% if rules != blank or item.product.metafields.decokasa.coverage_m2.value != blank or item.variant.metafields.decokasa.coverage_m2.value != blank %}por caja{% else %}por unidad{% endif %}</span>
+                {% for discount in item.line_level_discount_allocations %}
+                  <small>{{ discount.discount_application.title | escape }} · −{{ discount.amount | money }}</small>
+                {% endfor %}
+              </div>
+              <strong class="dk-sum">{{ item.final_line_price | money }}</strong>
+              <div class="dk-actions">
+                <div class="dk-stepper">
+                  <button type="button" data-dk-step="-1" aria-label="Disminuir cantidad de {{ label | escape }}"{% if item.quantity <= 1 %} disabled{% endif %}>−</button>
+                  <input aria-label="Cantidad de {{ label | escape }}" type="number" inputmode="numeric" min="1" max="1000000" step="1" name="updates[]" value="{{ item.quantity }}" required>
+                  <button type="button" data-dk-step="1" aria-label="Aumentar cantidad de {{ label | escape }}">+</button>
+                </div>
+                <a class="dk-remove" data-dk-remove href="{{ item.url_to_remove | escape }}" aria-label="Quitar {{ label | escape }}">Quitar</a>
+              </div>
+              {% if warning != blank %}
+                <div class="dk-warning">{{ warning }}
+                  {% if tier > 0 and item.final_line_price > target %} El importe por volumen sería {{ target | money }}.{% endif %}
+                  <a href="{{ advisor }}?text={{ 'Hola, necesito ayuda para comprar ' | append: label | url_encode }}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
+                </div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        <noscript><button type="submit" name="update">Actualizar carrito</button></noscript>
+      </div>
+      <aside class="dk-summary" aria-label="Resumen de compra">
+        <h2>Resumen de compra</h2>
+        {% if savings > 0 %}
+          <div><span>Productos</span><span>{{ cart.original_total_price | money }}</span></div>
+          <div class="dk-savings"><span>Descuentos</span><span>−{{ savings | money }}</span></div>
+          {% for discount in cart.cart_level_discount_applications %}<small>{{ discount.title | escape }}</small>{% endfor %}
+        {% endif %}
+        <div><span>Envío</span><span>Por calcular</span></div>
+        {% unless settings.delivery_map == false %}<a class="dk-map-link" href="{{ routes.cart_url }}#envio-lima">Consultar envío en Lima y Callao</a>{% endunless %}
+        <div class="dk-total"><span>Subtotal</span><strong>{{ cart.total_price | money_with_currency }}</strong></div>
+        {% if can_pay %}
+          <p>Ingresa tus datos y revisa el envío. Si no ves un medio de pago disponible, escríbenos por WhatsApp.</p>
+          <button type="submit" name="checkout" class="dk-primary" data-dk-checkout>Continuar compra <span aria-hidden="true">→</span></button>
+        {% else %}
+          <p role="status">Revisa los artículos señalados o retíralos para continuar con el resto.</p>
+        {% endif %}
+        {% if can_pay %}<a class="dk-link dk-assist" href="{{ advisor }}?text=Hola%2C%20necesito%20ayuda%20para%20completar%20mi%20compra%20web." target="_blank" rel="noopener noreferrer">Ayuda con el pago por WhatsApp</a>{% endif %}
+        <a class="dk-link dk-page-link" href="{{ routes.cart_url }}">Ver carrito completo</a>
+        <a class="dk-link" data-dk-continue href="{{ routes.all_products_collection_url }}">Seguir comprando</a>
+      </aside>
+    </form>
+  {% endif %}
+</div>
+{% schema %}
+{"name":"Carrito de compra","settings":[]}
+{% endschema %}

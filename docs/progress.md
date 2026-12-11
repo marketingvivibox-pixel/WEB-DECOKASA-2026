@@ -1,3 +1,10 @@
+## 11/12/2026 — Carrito y compra web
+
+- [x] Una sola lista para variantes, cantidades y descuentos. Revalidación antes de abrir el checkout nativo y protección frente a envíos repetidos.
+- [x] Se retiró el formulario de solicitud simulada de las fichas y de la calculadora publicitaria SPC. Se conserva la consulta asistida.
+- [x] El estimador opcional de delivery toma las líneas del carrito completo y mantiene el editor de tarifas del tema.
+- [ ] Habilitar y validar los medios de pago, tarifas efectivas y adelantos de contraentrega. Confirmar los SKU y descuentos por volumen en Shopify. Probar el ciclo de pedido y la llegada a POS con autorización específica y sin duplicarlo en Odoo.
+
 ## 01/12/2026 — Nota Odoo–Pancake
 
 - [x] Documentados los módulos de Odoo Apps, los repositorios abiertos y las APIs de Pancake POS e inbox en `docs/odoo-pancake-ecosistema.md`. Solo investigación, sin cambios en el tema, Odoo ni Pancake.

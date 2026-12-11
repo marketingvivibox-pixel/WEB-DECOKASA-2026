@@ -2,7 +2,7 @@
 
 **Regla inamovible:** un único tema Shopify, el oficial existente `WEB-DECOKASA-2026-ALFIN/main` (`188927803629`). No crear, duplicar ni reutilizar temas paralelos. Cada landing se integra dentro de ese tema. Las pruebas se hacen en una rama secundaria y vista previa local, sin borradores ni versiones de prueba en Shopify; después se integra en main y se actualiza el tema oficial según las autorizaciones vigentes. Ver [AGENTS.md](AGENTS.md).
 
-Tema Shopify 0.1.0 en construcción, conectado a GitHub/main y activo en Shopify. Acceso público verificado el 09/10/2026. Los formularios de solicitudes comerciales siguen en modo simulación y no hay sincronización de stock. El Libro de Reclamaciones tiene su propio receptor en Google, independiente de esos formularios.
+Tema oficial conectado a GitHub/main. La compra usa el carrito y el checkout de Shopify. La disponibilidad de medios de pago depende de la configuración de la tienda. El Libro de Reclamaciones mantiene su receptor independiente.
 
 ## Libro de Reclamaciones
 
@@ -10,7 +10,7 @@ La [carpeta central del Libro de Reclamaciones](integrations/libro-reclamaciones
 
 
 ## Recorrido
-Inicio → catálogo por marca o tipo → ficha de producto → formulario → asesor (integración pendiente). Sin pasarelas ni checkout. No emitir `purchase` desde el navegador.
+Inicio → catálogo o ficha de producto → carrito de Shopify → datos de contacto, entrega y pago. Usar el carrito o abrir el checkout no confirma un pedido ni dispara un evento de compra.
 
 SPC y PVC tienen dos accesos por producto (26–27/11/2026): `/products/piso-spc` y `/products/piso-pvc` abren la ficha convencional con calculadora; al añadir `/landing` conservan su landing para anuncios. Usar la ruta terminada en `/landing` en publicidad y la base en el catálogo. La ruta determina la vista; los parámetros de campaña no la cambian. Variantes, precios y existencias son compartidos. [Configuración SPC](docs/landing-spc.md) y [PVC](docs/landing-pvc.md).
 
@@ -20,9 +20,9 @@ SPC y PVC tienen dos accesos por producto (26–27/11/2026): `/products/piso-spc
 - `templates/product.landing-pvc.json`: sirve la ficha convencional con calculadora y la landing publicitaria según `snippets/flooring-route-view.liquid`. Mantiene un producto con 20 acabados, 36 planchas / 5 m² por caja. [Guía y estado PVC](docs/landing-pvc.md).
 - `templates/index.json`: portada multimarcas editable; imagen principal y colección destacada.
 - `templates/collection.json`: catálogo adaptable con marcas, filtros nativos vendor/type cuando estén configurados, ordenación, tarjetas y paginación.
-- `templates/product.json`: ficha convencional de producto con galería y formulario.
+- `templates/product.json` muestra la galería, las variantes y la cantidad. `sections/dk-cart.liquid` presenta el mismo resumen en la página del carrito y en el panel.
 - `templates/page.pvc.json` + `sections/pvc-landing.liquid`: plantilla antigua de página PVC, conservada como alternativa independiente. El nuevo producto `piso-pvc` utiliza `product.landing-pvc`.
-- `assets/decokasa.css` / `.js`: estilos compartidos, calculadora y simulación; no bibliotecas ni servicios externos.
+- `assets/decokasa-interface.js` gestiona el carrito y los favoritos. `assets/decokasa.js` mantiene las calculadoras y la navegación.
 - `assets/product-detail.css` / `.js`: galería, variantes y cantidad de la ficha; se cargan solo donde se utiliza. [Guía para administrar la ficha](docs/product-detail.md).
 - `assets/favicon.png`: símbolo DECOKASA transparente usado como favicon en todas las páginas del tema.
 - `docs/request-contract.json`: propuesta de contrato para Odoo/CRM y medición; aún sin implementación de transporte.
@@ -32,10 +32,11 @@ SPC y PVC tienen dos accesos por producto (26–27/11/2026): `/products/piso-spc
 Moneda de tienda PEN/Perú. Cargar catálogo real y fotos; precios y promociones por definir. Nunca inferir stock de Odoo a partir de disponibilidad Shopify.
 Metacampos propuestos: `decokasa.coverage_m2` (decimal, producto o variante, m² por caja); `decokasa.landing_url` (URL relativa de landing, si usa página interna en lugar del producto). Para SPC y PVC, conservar `decokasa.landing_url` vacío: el catálogo debe enlazar la URL base del producto, mientras que los anuncios utilizan su ruta terminada en `/landing`.
 Asignar SKU único por variante, unidad/almacén y mapeo Odoo tras validación. El calculador requiere rendimiento válido; no usa un rendimiento ficticio en el tema. La cobertura PVC debe corresponder a la presentación seleccionada.
-El formulario solo simula y no persiste datos personales. Consentimiento de seguimiento de prueba en sessionStorage; rechazar elimina atribución e identificador de visitante. Referencia de solicitud necesaria separada de analítica. UTMs deben contener nombres de campaña sin datos personales. Primer/último origen se conserva en navegación directa durante la sesión si se autoriza; no hay atribución entre sesiones todavía. GA4 y Meta/TikTok pendientes. No hay enlace al CRM activo.
+El cliente completa el contacto y la dirección en Shopify. El mapa permite consultar una estimación y no modifica la tarifa de Shopify. Nunca guardar datos personales en enlaces, eventos o almacenamiento local del tema.
 
 
 ## Verificación
+Ejecutar `npm run sync:preview` y `npm test` con las dependencias instaladas. Para la prueba aislada de Chrome, instalar playwright-core 1.55.0 en un directorio temporal y poner sus dependencias en NODE_PATH. Ejecutar `node tests/cart.chromium.cjs`. El navegador usa respuestas locales en tres tamaños de pantalla y termina al comprobar la intención de pago, sin iniciar una compra real.
 27/11/2026: 102 pruebas del tema y 24 casos del Libro de Reclamaciones aprobados; respaldo íntegro y 13 archivos validados oficialmente. Once vistas locales y ZIP de 217 archivos actualizados. Ambas experiencias SPC/PVC se comprobaron a 320, 393 y 1440 px. PVC tiene 20 ambientes diferentes y SPC 11 variantes con sus ambientes; las miniaturas conservan la textura original. SPC aplica precios por cantidad: 12 m² sin cortes equivalen a 6 cajas y S/540; PVC conserva los tres precios pendientes. Estado de publicación en [avances](docs/progress.md).
 
 Antecedente del 05/11/2026:
@@ -60,7 +61,7 @@ La franja superior de servicios permanece fija al desplazarse. La portada incluy
 - [Referencia visual inicial](docs/references/mockup-inicial-decokasa-2026-10-02.jpeg).
 - [Demostración navegable](preview/DECOKASA-inicio.html): descargar el repositorio y abrir este HTML en el navegador; GitHub muestra su código.
 - [Vista móvil de la portada](preview/DECOKASA-movil.html): abrir este HTML en el navegador para verla dentro de un marco de teléfono. Para la tienda conectada, usar la vista móvil del editor de temas Shopify.
-- [Paquete del tema](releases/DECOKASA-tema-0.1.0.zip): contiene los 217 archivos Shopify actuales. GitHub/main está vinculado al tema activo `188927803629`, único destino.
+- El ZIP de la versión 0.1.0 es histórico. Para generar el paquete actual comprimir assets, config, layout, locales, sections, snippets y templates desde la raíz. El destino oficial sigue siendo GitHub/main.
 
 
 ## Reproducir las verificaciones

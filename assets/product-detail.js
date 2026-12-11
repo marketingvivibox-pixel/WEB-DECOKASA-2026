@@ -3,123 +3,7 @@
   if (window.decokasaProductDetail) return;
   window.decokasaProductDetail = true;
   const requests = new WeakMap();
-  const requestOpeners = new WeakMap();
-  // Selection survives section replacement, but never leaves this page's memory.
-  const selections = new WeakMap();
   const money = cents => `S/. ${(cents / 100).toFixed(2)} PEN`;
-  const validQuantity = value => Number.isSafeInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 1000000;
-  function initRequestBuilder(page, updateEstimated) {
-    const builder = page.querySelector('[data-request-builder]');
-    if (!builder) return;
-    const lines = selections.get(page) || [];
-    selections.set(page, lines);
-    const form = page.querySelector('[data-request-form]');
-    const quantity = page.querySelector('[data-product-quantity]');
-    const formQuantity = form.querySelector('[name=quantity]');
-    // These legacy controls describe only the displayed variant, not the request.
-    formQuantity.disabled = true;
-    form.decokasaRequestItems = () => lines.map(line => ({...line}));
-    const status = page.querySelector('[data-request-builder-status]');
-    if (!builder.hasAttribute('data-disclosure-restored') && window.matchMedia?.('(min-width: 900px)').matches) builder.open = false;
-    const list = builder.querySelector('[data-request-lines]');
-    const summary = document.createElement('ul');
-    summary.className = 'request-form-lines';
-    summary.dataset.requestFormLines = '';
-    form.querySelector('[data-request-items]').appendChild(summary);
-    function refreshSummary() {
-      summary.replaceChildren();
-      for (const line of lines) {
-        const item = document.createElement('li');
-        item.textContent = `${line.title}: ${line.quantity} × ${money(line.price_cents)} = ${money(line.quantity * line.price_cents)}`;
-        summary.appendChild(item);
-      }
-      builder.querySelector('[data-request-empty]').hidden = lines.length > 0;
-      const countLabel = builder.querySelector('[data-request-count]');
-      if (countLabel) countLabel.textContent = `${lines.length} ${lines.length === 1 ? 'presentación' : 'presentaciones'}`;
-      page.querySelector('[data-open-request]').setAttribute('aria-disabled', String(!lines.length));
-      form.querySelector('[data-enable-form]').disabled = !lines.length;
-      const receipt = form.querySelector('[data-request-status]');
-      if (receipt) receipt.hidden = true;
-      updateEstimated();
-    }
-    function render() {
-      list.replaceChildren();
-      for (const line of lines) {
-        const row = document.createElement('li');
-        row.dataset.requestLine = line.shopify_variant_id;
-        row.innerHTML = '<div class="request-line-info"><strong data-line-title></strong><small data-line-price></small></div><div class="product-quantity request-line-quantity"><button type="button" data-line-step="-1">−</button><input type="number" min="1" max="1000000" step="1" inputmode="numeric" data-line-quantity><button type="button" data-line-step="1">+</button></div><strong data-line-total></strong><button type="button" class="request-line-remove" data-line-remove>Quitar</button>';
-        row.querySelector('[data-line-title]').textContent = line.title;
-        row.querySelector('[data-line-price]').textContent = `${money(line.price_cents)} por unidad`;
-        row.querySelector('[data-line-total]').textContent = money(line.quantity * line.price_cents);
-        const input = row.querySelector('[data-line-quantity]');
-        input.value = line.quantity;
-        input.setAttribute('aria-label', `Cantidad de ${line.title}`);
-        row.querySelector('[data-line-remove]').setAttribute('aria-label', `Quitar ${line.title}`);
-        row.querySelectorAll('[data-line-step]').forEach(button => {
-          const down = button.dataset.lineStep === '-1';
-          button.setAttribute('aria-label', `${down ? 'Disminuir' : 'Aumentar'} cantidad de ${line.title}`);
-          button.disabled = down ? line.quantity <= 1 : line.quantity >= 1000000;
-        });
-        list.appendChild(row);
-      }
-      refreshSummary();
-    }
-    page.querySelector('[data-add-request]').addEventListener('click', event => {
-      if (!quantity.reportValidity() || !validQuantity(quantity.value)) return;
-      const option = form.querySelector('[name=variant_id] option');
-      if (!option?.value) return;
-      const price = Number(option.dataset.price);
-      if (!Number.isSafeInteger(price) || price < 0) return;
-      const existing = lines.find(line => line.shopify_variant_id === option.value);
-      const count = Number(quantity.value) + (existing?.quantity || 0);
-      if (!validQuantity(count)) { status.textContent = 'La cantidad máxima por presentación es 1 000 000.'; return; }
-      if (existing) existing.quantity = count;
-      else lines.push({shopify_product_id: form.dataset.productId, shopify_variant_id: option.value, sku: option.dataset.sku || '', title: option.textContent.trim(), quantity: count, price_cents: price});
-      if (event.currentTarget.hasAttribute('data-interface-mirror') && !page.hasAttribute('data-cart-prefill')) {
-        page.dispatchEvent(new CustomEvent('decokasa:cart-add', {bubbles: true, detail: {quantity: Number(quantity.value)}}));
-      }
-      quantity.value = '1';
-      quantity.dispatchEvent(new Event('input', {bubbles: true}));
-      render();
-      status.textContent = `${option.textContent.trim()} agregado. Puedes elegir otro color o completar tu solicitud.`;
-    });
-    list.addEventListener('click', event => {
-      const row = event.target.closest('[data-request-line]');
-      if (!row) return;
-      const index = lines.findIndex(line => line.shopify_variant_id === row.dataset.requestLine);
-      if (index < 0) return;
-      const line = lines[index];
-      const step = event.target.closest('[data-line-step]');
-      const remove = event.target.closest('[data-line-remove]');
-      if (!step && !remove) return;
-      if (remove) lines.splice(index, 1);
-      else line.quantity = Math.max(1, Math.min(1000000, line.quantity + Number(step.dataset.lineStep)));
-      render();
-      status.textContent = remove ? `${line.title} eliminado de tu solicitud.` : `${line.title}: ${line.quantity} unidades en tu solicitud.`;
-      const replacement = [...list.children].find(item => item.dataset.requestLine === line.shopify_variant_id);
-      const focus = step && replacement?.querySelector(`[data-line-step="${step.dataset.lineStep}"]:not([disabled])`);
-      (focus || replacement?.querySelector('[data-line-quantity]') || list.querySelector('[data-line-remove]') || page.querySelector('[data-add-request]')).focus();
-    });
-    function editQuantity(event) {
-      const input = event.target.closest('[data-line-quantity]');
-      if (!input) return;
-      const row = input.closest('[data-request-line]');
-      const line = lines.find(item => item.shopify_variant_id === row.dataset.requestLine);
-      if (!line) return;
-      if (!validQuantity(input.value)) {
-        if (event.type === 'change') { input.value = line.quantity; status.textContent = 'Usa una cantidad entera entre 1 y 1 000 000. Para eliminarla, elige Quitar.'; }
-        return;
-      }
-      line.quantity = Number(input.value);
-      row.querySelector('[data-line-total]').textContent = money(line.quantity * line.price_cents);
-      row.querySelector('[data-line-step="-1"]').disabled = line.quantity <= 1;
-      row.querySelector('[data-line-step="1"]').disabled = line.quantity >= 1000000;
-      refreshSummary();
-    }
-    list.addEventListener('input', editQuantity);
-    list.addEventListener('change', editQuantity);
-    render();
-  }
   function initPurchaseHeight(page) {
     const panel = page.querySelector('[data-purchase-panel]');
     const gallery = page.querySelector('.product-gallery');
@@ -144,7 +28,7 @@
       if (page.dataset.enhanced) return;
       page.querySelectorAll("[data-gallery-step]").forEach(button => { button.hidden = false; });
       const quantity = page.querySelector('[data-product-quantity]');
-      const formQuantity = page.querySelector('[data-request-form] [name=quantity]');
+      const formQuantity = page.querySelector('[data-purchase-data] [name=quantity]');
       if (!quantity || !formQuantity) return;
       const updateEstimated = () => {
         const priceEl = page.querySelector('[data-product-price]');
@@ -153,34 +37,26 @@
           const match = priceEl.textContent.match(/\d[\d,.]*/);
           if (match) cents = Math.round(parseFloat(match[0].replace(/,/g, '')) * 100);
         }
-        const lines = selections.get(page);
-        const qty = lines ? lines.reduce((sum, line) => sum + line.quantity, 0) : Math.max(1, Number(quantity.value) || 1);
+        const qty = Math.max(1, Number(quantity.value) || 1);
         const estimateEl = page.querySelector('[data-estimated-amount]');
         const breakdownEl = page.querySelector('[data-estimated-breakdown]');
         const isBoxes = !!page.querySelector('[data-pvc]');
-        if (isBoxes && !lines && window.DecokasaFloorPricing) {
-          cents = window.DecokasaFloorPricing.unitPrice(qty, cents, window.DecokasaFloorPricing.read(page.querySelector('[data-request-form]')));
+        if (isBoxes && window.DecokasaFloorPricing) {
+          cents = window.DecokasaFloorPricing.unitPrice(qty, cents, window.DecokasaFloorPricing.read(page.querySelector('[data-purchase-data]')));
         }
         const unitText = isBoxes ? (qty === 1 ? 'caja' : 'cajas') : (qty === 1 ? 'unidad' : 'unidades');
-        const formQtyEl = page.querySelector('[data-form-qty]');
-        const formTotalEl = page.querySelector('[data-form-total]');
         if (page.dataset.pricePending === 'true') {
           if (estimateEl) estimateEl.textContent = 'Por confirmar';
           if (breakdownEl) breakdownEl.textContent = `${qty} ${unitText} · Precio a consultar`;
-          if (formQtyEl) formQtyEl.textContent = `${qty} ${unitText}`;
-          if (formTotalEl) formTotalEl.textContent = 'Por confirmar';
           return;
         }
-        if (lines || cents > 0) {
-          const totalCents = lines ? lines.reduce((sum, line) => sum + line.quantity * line.price_cents, 0) : qty * cents;
+        if (cents > 0) {
+          const totalCents = qty * cents;
           const formatted = `S/. ${(totalCents / 100).toFixed(2)} PEN`;
           if (estimateEl) estimateEl.textContent = formatted;
           if (breakdownEl) {
-            breakdownEl.textContent = lines ? `${qty} ${unitText} · ${lines.length} ${lines.length === 1 ? 'presentación' : 'presentaciones'}` : `${qty} ${unitText} × S/. ${(cents / 100).toFixed(2)} PEN`;
+            breakdownEl.textContent = `${qty} ${unitText} × S/. ${(cents / 100).toFixed(2)} PEN`;
           }
-          if (lines) page.querySelector('[data-estimated-label]').textContent = 'Total estimado de tu solicitud:';
-          if (formQtyEl) formQtyEl.textContent = `${qty} ${unitText}`;
-          if (formTotalEl) formTotalEl.textContent = formatted;
 
           // Liquid supplies 180% of the product's highest unit price, in cents.
           const goalCard = page.querySelector('[data-reward-goal]');
@@ -216,7 +92,7 @@
                 titleEl.innerHTML = '¡Felicidades! Has alcanzado la meta y desbloqueaste tu <strong>Regalo Especial</strong> 🎁';
               }
               if (subtextEl) {
-                subtextEl.textContent = `¡Genial! Tu solicitud alcanza la meta de ${money(thresholdCents)}. Tu asesor confirmará tu regalo sorpresa al coordinar la entrega.`;
+                subtextEl.textContent = `¡Genial! Tu compra alcanza la meta de ${money(thresholdCents)}. Tu asesor confirmará tu regalo sorpresa al coordinar la entrega.`;
               }
               if (estimateBar && !estimateBar.querySelector('.reward-unlocked-badge')) {
                 const badge = document.createElement('span');
@@ -267,26 +143,8 @@
       page.dataset.enhanced = 'true';
       initPurchaseHeight(page);
       page.querySelector('[data-purchase-controls]').hidden = false;
-      initRequestBuilder(page, updateEstimated);
       sync();
     });
-  }
-  function openRequest(page, opener) {
-    const dialog = page.querySelector('[data-request-details]');
-    if (!dialog) return;
-    if (!dialog.dataset.closeInitialized) {
-      dialog.dataset.closeInitialized = 'true';
-      dialog.addEventListener('close', () => {
-        const trigger = requestOpeners.get(dialog);
-        if (trigger?.isConnected) trigger.focus({preventScroll: true});
-      });
-    }
-    requestOpeners.set(dialog, opener);
-    if (!dialog.open) {
-      if (typeof dialog.showModal === 'function') dialog.showModal();
-      else { dialog.setAttribute('open', ''); dialog.open = true; }
-    }
-    dialog.querySelector('[data-request-step]:not([hidden]) [data-request-step-heading]')?.focus();
   }
   async function changeOption(page, link) {
     const destination = new URL(link.href, location.href);
@@ -306,19 +164,10 @@
       const next = parsed.querySelector('[data-product-page]');
       if (!next || next.dataset.sectionId !== page.dataset.sectionId) throw new Error('Invalid section');
       if (controller.signal.aborted) return;
-      // Preserve contact values only in memory. Never place them in URLs or storage.
-      const saved = [...page.querySelectorAll('[data-request-form] input, [data-request-form] textarea, [data-pvc] input')].filter(input => input.name !== 'variant_id');
-      for (const input of saved) {
-        const replacement = [...next.querySelectorAll('input, textarea')].find(other => other.name === input.name);
+      for (const input of page.querySelectorAll('[data-purchase-data] input, [data-pvc] input')) {
+        const replacement = [...next.querySelectorAll('[data-purchase-data] input, [data-pvc] input')].find(other => other.name === input.name);
         if (replacement) { replacement.value = input.value; replacement.checked = input.checked; }
       }
-      const requestWasOpen = page.querySelector('[data-request-details]').open;
-      const previousStep = Number(page.querySelector('[data-request-form]').dataset.requestStep || 0);
-      const previousBuilder = page.querySelector('[data-request-builder]');
-      const nextBuilder = next.querySelector('[data-request-builder]');
-      if (previousBuilder && nextBuilder) { nextBuilder.open = previousBuilder.open; nextBuilder.dataset.disclosureRestored = 'true'; }
-      if (selections.has(page)) selections.set(next, selections.get(page));
-      next.querySelector('[data-request-form]').decokasaDraft = page.querySelector('[data-request-form]').decokasaDraft;
       page.replaceWith(next);
       // Global form initialization also runs when Shopify reloads an editor section.
       next.dispatchEvent(new CustomEvent('shopify:section:load', {bubbles: true}));
@@ -326,14 +175,10 @@
       history.replaceState(null, '', destination);
       next.querySelector('[data-selection-status]').textContent = 'Presentación actualizada.';
       const focusLink = [...next.querySelectorAll('[data-option-link]')].find(item => item.getAttribute('href') === link.getAttribute('href'));
-      if (requestWasOpen) {
-        next.querySelector('[data-request-form]').decokasaShowRequestStep?.(previousStep, false);
-        openRequest(next, next.querySelector('[data-open-request]'));
-      } else (focusLink || next.querySelector('[data-selection-status]')).focus({preventScroll: true});
+      (focusLink || next.querySelector('[data-selection-status]')).focus({preventScroll: true});
     } catch (error) {
       if (error.name !== 'AbortError') {
-        if (selections.get(page)?.length) page.querySelector('[data-selection-status]').textContent = 'No se pudo cambiar la presentación. Tu solicitud sigue guardada aquí; vuelve a elegir el color para reintentar.';
-        else location.assign(destination.href);
+        location.assign(destination.href);
       }
     } finally { page.removeAttribute('aria-busy'); }
   }
@@ -380,25 +225,6 @@
       const input = page.querySelector('[data-product-quantity]');
       input.value = Math.max(1, Math.min(1000000, (Number(input.value) || 1) + Number(step.dataset.quantityStep)));
       input.dispatchEvent(new Event('input', {bubbles: true}));
-    }
-    const cta = event.target.closest('[data-open-request]');
-    if (cta) {
-      event.preventDefault();
-      if (cta.getAttribute('aria-disabled') === 'true') return;
-      const input = page.querySelector('[data-product-quantity]');
-      if (!selections.has(page) && !input.reportValidity()) return;
-      openRequest(page, cta);
-    }
-    const requestClose = event.target.closest('[data-request-close]');
-    if (requestClose) {
-      const dialog = requestClose.closest('dialog');
-      if (typeof dialog.close === 'function') dialog.close();
-      else {
-        dialog.removeAttribute('open');
-        dialog.open = false;
-        const trigger = requestOpeners.get(dialog);
-        if (trigger?.isConnected) trigger.focus({preventScroll: true});
-      }
     }
     const modalTrigger = event.target.closest('[data-reward-modal-open]');
     if (modalTrigger) {

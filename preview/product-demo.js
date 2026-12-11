@@ -29,6 +29,7 @@ document.querySelectorAll('[data-product-page]').forEach(page => {
     const option = document.createElement('option');
     option.value = variant.id; option.textContent = variant.title;
     option.dataset.price = variant.price; option.dataset.sku = variant.sku; option.dataset.coverage = variant.coverage || '';
+    option.dataset.buyable = String(Boolean(variant.available && variant.sku && variant.price > 0));
     option.selected = true; select.replaceChildren(option);
     page.dataset.pricePending = String(variant.price <= 0);
     const priceEl = page.querySelector('[data-product-price]');

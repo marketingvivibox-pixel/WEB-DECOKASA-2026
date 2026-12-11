@@ -14,6 +14,6 @@
         <tr><td>{% if forloop.last %}{{ tier.min_boxes }} o más{% else %}{{ tier.min_boxes }}–{{ next_tier.min_boxes | minus: 1 }}{% endif %} cajas</td><td>{{ tier.price_cents | money_with_currency }}</td></tr>
       {% endfor %}
     </tbody></table>
-    <p>El precio del tramo se aplica a todas las cajas del acabado seleccionado. El asesor confirma el importe final y el envío.</p>
+    <p>El precio del tramo se aplica a todas las cajas del acabado seleccionado. Si el descuento aún no aparece en el carrito, podrás consultarlo con un asesor.</p>
   </details>
 {% endif %}
