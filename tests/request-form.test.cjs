@@ -95,11 +95,12 @@ test('Compra revalida importes, impide doble env√≠o y solo transmite la intenci√
     return node;
   };
   const origin = 'https://shop.example';
+  const refreshed = await render([{...item,final_line_price:8800}]);
   let failure = false;
   const fetch = async url=>{
     assert.equal(String(url),origin+'/cart?section_id=dk-cart');
     if (failure) throw Error('offline');
-    return {ok:true,text:async()=>await render([item])};
+    return {ok:true,text:async()=>refreshed};
   };
   vm.runInNewContext(read('assets/decokasa-interface.js'),{document,window,DOMParser,URL,URLSearchParams,location:{origin,href:origin+'/cart'},matchMedia:()=>({matches:false,addEventListener(){}}),fetch});
   const submit=()=>{
@@ -114,7 +115,6 @@ test('Compra revalida importes, impide doble env√≠o y solo transmite la intenci√
   submit(); await settle();
   assert.equal(posts.length,0);
   failure=false;
-  item.final_line_price=8800;
   submit(); await settle();
   assert.equal(posts.length,0);
   assert.equal(document.querySelector('.dk-page [data-dk-content]').dataset.total,'8800');

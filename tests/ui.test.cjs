@@ -12,7 +12,7 @@ function load(file,search='',html){
   for(const select of document.querySelectorAll('select')){
     let selected=select.querySelector('option')?.getAttribute('value')??select.querySelector('option')?.textContent;
     Object.defineProperty(select,'value',{get:()=>selected,set:v=>{selected=String(v);}});
-    Object.defineProperty(select,'selectedOptions',{get:()=>{const options=[...select.querySelectorAll('option')], matched=options.filter(o=>(o.getAttribute('value')??o.textContent)===selected);return matched.length?matched:select.closest('[data-request-form]')?options.slice(0,1):[];}});
+    Object.defineProperty(select,'selectedOptions',{get:()=>{const options=[...select.querySelectorAll('option')], matched=options.filter(o=>(o.getAttribute('value')??o.textContent)===selected);return matched.length?matched:select.closest('[data-purchase-data]')?options.slice(0,1):[];}});
   }
   for(const form of document.querySelectorAll('form'))form.reportValidity=()=>true;
   window.location={search,href:`http://localhost/${file}${search}`,origin:'http://localhost'};

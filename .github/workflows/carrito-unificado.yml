@@ -21,3 +21,20 @@ jobs:
           export NODE_PATH="$PWD/integrations/libro-reclamaciones/pruebas/node_modules"
           npm run sync:preview
           npm test
+      - name: Chrome con datos locales, móvil y escritorio
+        if: success() || failure()
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          export NODE_PATH="$PWD/integrations/libro-reclamaciones/pruebas/node_modules:$RUNNER_TEMP/browser/node_modules"
+          node tests/cart.chromium.cjs
+      - name: Generar los paquetes verificados de tema y vistas
+        run: |
+          zip -q -r DECOKASA-tema.zip assets config layout locales sections snippets templates
+          zip -q -r DECOKASA-vistas.zip preview
+          unzip -tq DECOKASA-tema.zip
+          unzip -tq DECOKASA-vistas.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DECOKASA-compra
+          path: DECOKASA-*.zip
+          retention-days: 30

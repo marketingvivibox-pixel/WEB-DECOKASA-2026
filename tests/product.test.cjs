@@ -177,12 +177,11 @@ test('Seleccionar un ángulo y cambiar de color reemplaza la galería sin mezcla
   assert.equal(app.document.querySelector('[data-gallery-choice="media-1-3"]').getAttribute('aria-current'), 'true');
   app.document.querySelector('[data-product-quantity]').value='3';
   app.document.querySelector('[data-product-quantity]').dispatchEvent(new app.window.Event('input', {bubbles:true}));
-  app.document.querySelector('[name=name]').value='Cliente de prueba';
   app.click('[data-option-link]:not([aria-current])'); await settle();
   assert.equal(app.document.querySelectorAll('[data-gallery-panel]').length, 1);
   assert.equal(app.document.querySelector('[data-gallery-panel]:not([hidden])').dataset.galleryPanel, 'media-0-0');
   assert.equal(app.document.querySelector('[data-product-quantity]').value, '3');
-  assert.equal(app.document.querySelector('[name=name]').value, 'Cliente de prueba');
+  assert.equal(app.document.querySelector('[name=name]'), null);
   assert.equal(app.navigations.length, 0);
 });
 test('Cambio nativo de variante reemplaza sección y conserva cantidad sin pedir datos personales', async () => {
