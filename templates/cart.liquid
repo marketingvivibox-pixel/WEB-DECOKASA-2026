@@ -2,5 +2,8 @@
   <h1>Tu carrito</h1>
   <p data-cart-page-message tabindex="-1" role="status" hidden></p>
   {% section 'dk-cart' %}
-  {% unless settings.delivery_map == false %}{% render 'cart-delivery', cart: cart %}{% endunless %}
+  {% unless settings.delivery_map == false %}
+    {% section 'local-delivery-state' %}
+    {% render 'cart-delivery', cart: cart %}
+  {% endunless %}
 </div>

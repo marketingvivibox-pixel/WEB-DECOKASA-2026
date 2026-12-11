@@ -130,6 +130,11 @@
       quote.textContent=!rate ? 'Falta marcar la ubicación.' : warnings[rate.status] ||
         rate.district+' · Delivery '+money(rate.cents);
     }
+    function cartAmounts(result) {
+      if (!form.decokasaCartPricing || result.delivery === null) return result;
+      const {subtotal,smallOrderEligible} = form.decokasaCartPricing();
+      return {...result,...core.amounts(subtotal,result.delivery,smallOrderEligible)};
+    }
     function totals() {
       if (!snapshot || manual()) {total.textContent='';return;}
       const rates=stops.map(s=>s.point && core.quote(snapshot,s.point));
@@ -138,9 +143,13 @@
       if (rates.some(r=>r?.status==='pending')) labels.push('Delivery total por cotizar con un asesor.');
       if (rates.every(r=>r?.status==='enabled')) {
         try {
-          const result=core.calculate(snapshot,items,stops);
+          const result=cartAmounts(core.calculate(snapshot,items,stops));
           labels.push('Delivery total '+money(result.delivery));
           labels.push(result.total===null ? 'Productos por confirmar' : 'Total con delivery '+money(result.total));
+          if (form.decokasaCartPricing && result.total !== null) {
+            if (result.advance === null) labels.push('Contraentrega por coordinar con un asesor.');
+            else labels.push('Adelanto para contraentrega '+money(result.advance), 'Saldo al recibir '+money(result.balance));
+          }
         } catch (e) { labels.push(e.message); }
       }
       total.textContent=labels.join('\n');
@@ -199,7 +208,12 @@
         const [library,data]=await Promise.all([getMap(config),coverage(config)]);
         L=library; snapshot=data;
         if (manual()) return;
-        openMap();updateGeo();totals();
+        openMap();
+        if (current().point && !marker) {
+          pin(current().point);
+          map.setView(marker.getLatLng(),15,{animate:false});
+        }
+        updateGeo();totals();
       } catch {
         snapshot=null;total.textContent='';
         quote.textContent='No se pudo cargar el mapa o la tarifa. Reintenta o consulta el envío con un asesor.';
@@ -306,7 +320,7 @@
           select(i);throw Error('Indica la calle y el número de la entrega '+(i+1)+'.');
         }
       }
-      return core.estimate(snapshot,items,stops);
+      return cartAmounts(core.estimate(snapshot,items,stops));
     }
     async function refresh(fingerprint) {
       checking=true;
@@ -366,7 +380,13 @@
         'Total por confirmar' : 'Total con delivery '+money(receipt.total));
       return lines;
     }
-    form.decokasaDelivery={enter,beforeSubmit,summary};
+    function restore(destinations) {
+      syncItems();
+      core.distribute(items,destinations);
+      stops=destinations.map(s=>({point:[...s.point],quantities:[...s.quantities],address:{...s.address}}));
+      select(0);
+    }
+    form.decokasaDelivery={enter,beforeSubmit,summary,restore};
     return form.decokasaDelivery;
   }
   window.DecokasaDelivery={mount,requestItems};

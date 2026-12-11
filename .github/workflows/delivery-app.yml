@@ -4,6 +4,12 @@ on:
     paths:
       - 'integrations/delivery/**'
       - 'snippets/cart-delivery.liquid'
+      - 'sections/dk-cart.liquid'
+      - 'assets/cart-delivery.js'
+      - 'assets/delivery.js'
+      - 'assets/decokasa-interface.js'
+      - 'tests/cart.chromium.cjs'
+      - 'tests/delivery*.cjs'
       - 'assets/delivery-*.js'
       - 'assets/delivery-lima-*.json'
       - '.github/workflows/delivery-app.yml'
@@ -11,6 +17,12 @@ on:
     paths:
       - 'integrations/delivery/**'
       - 'snippets/cart-delivery.liquid'
+      - 'sections/dk-cart.liquid'
+      - 'assets/cart-delivery.js'
+      - 'assets/delivery.js'
+      - 'assets/decokasa-interface.js'
+      - 'tests/cart.chromium.cjs'
+      - 'tests/delivery*.cjs'
 permissions:
   contents: read
 jobs:
@@ -25,3 +37,7 @@ jobs:
       - run: npm run test:delivery
       - run: npm ci --prefix integrations/libro-reclamaciones/pruebas --ignore-scripts
       - run: npm run test:libro
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --prefix "$RUNNER_TEMP/decokasa-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+      - name: Probar carrito y entregas en Chrome
+        run: NODE_PATH="$RUNNER_TEMP/decokasa-browser/node_modules" node tests/cart.chromium.cjs

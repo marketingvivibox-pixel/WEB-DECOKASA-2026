@@ -392,6 +392,19 @@
         lockCart();
         return;
       }
+      const latestCart = await cartRequest();
+      if (latestCart.attributes?.['Distribución de entrega Lima']) {
+        navigating = false;
+        lockCart();
+        const url = new URL(cartDialog().dataset.cartUrl,location.origin);
+        url.hash = 'envio-lima';
+        if (document.querySelector('.dk-page [data-delivery-open]')) {
+          if (cartDialog().open) cartDialog().close();
+          document.querySelector('.dk-page [data-delivery-open]').click();
+          cartFeedback('Revisa el plan de entrega guardado antes del pago.');
+        } else location.assign(url);
+        return;
+      }
       // Send only the checkout intent, never stale quantities, a local price or customer data.
       const checkout = document.createElement('form');
       checkout.action = form.action;

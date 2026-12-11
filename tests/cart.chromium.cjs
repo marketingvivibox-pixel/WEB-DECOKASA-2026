@@ -10,9 +10,13 @@ const liquid = new Liquid({root:path.join(__dirname,'../snippets'),extname:'.liq
 filters(liquid);
 liquid.registerFilter('asset_url', file => '/assets/'+file);
 liquid.registerFilter('money', n => 'S/ '+(n/100).toFixed(2));
-const routes = {root_url:'/',cart_url:'/cart',all_products_collection_url:'/collections/all'};
+const routes = {root_url:'/',cart_url:'/cart',cart_update_url:'/cart/update',all_products_collection_url:'/collections/all'};
 const product = productFixture({handle:'silla',name:'Silla de oficina',sku:'SILLA-001',price:12000},0);
 product.url='/products/silla';
+product.type='Silla Gerencial';
+const rates = {version:1, revision:7, zones:[],
+  bases:Object.fromEntries(Array.from({length:50},(_,i)=>[i+1,{status:'enabled',cents:1500}]))};
+const shop = {metafields:{decokasa:{delivery_rates:{value:rates}}}};
 product.variants.forEach((v,i)=>{v.id=101+i; v.title=i?'Gris':'Azul';});
 const section = read('sections/dk-cart.liquid').split('{% schema %}')[0];
 async function run(browser, width) {
@@ -20,12 +24,12 @@ async function run(browser, width) {
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message); console.error(e.message);});
   page.setDefaultTimeout(6000);
-  let items=[], submissions=0;
+  let items=[], submissions=0, attributes={};
   function getCart(){
-    return {items, item_count:items.reduce((n,i)=>n+i.quantity,0),currency:{iso_code:'PEN'},
+    return {items, attributes, item_count:items.reduce((n,i)=>n+i.quantity,0),currency:{iso_code:'PEN'},
       original_total_price:items.reduce((n,i)=>n+i.final_line_price,0),total_price:items.reduce((n,i)=>n+i.final_line_price,0)};
   }
-  const render = () => liquid.parseAndRender(section,{cart:getCart(),routes});
+  const render = () => liquid.parseAndRender(section,{cart:getCart(),routes,shop});
   const drawer=await liquid.renderFile('storefront-cart',{routes});
   const detail=await liquid.renderFile('product-landing',{product,routes,section:{id:'product',settings:{show_price:true}}});
   const styles=['decokasa','decokasa-interface','dk-cart'].map(n=>'<link rel="stylesheet" href="/assets/'+n+'.css">').join('');
@@ -39,6 +43,10 @@ async function run(browser, width) {
     if (/^\/assets\/delivery-lima-[123]\.json$/.test(p)) return route.fulfill({contentType:'application/json',body:read(p.slice(1))});
     if(p==='/products/silla')return html(layout(detail+'<div data-interface-title="Silla"><a data-interface-card-add data-available="true" data-variant="102" href="/products/silla?variant=102"><span data-card-action-label>Ver</span></a></div>'));
     if(p==='/cart.js')return route.fulfill({json:getCart()});
+    if(p==='/cart/update.js'){
+      Object.assign(attributes,req.postDataJSON().attributes);
+      return route.fulfill({json:{...getCart(),currency:'PEN'}});
+    }
     if(p==='/cart/add.js'){
       for(const {id,quantity} of req.postDataJSON().items){
         const v=product.variants.find(v=>v.id===id);
@@ -63,8 +71,10 @@ async function run(browser, width) {
       submissions++;
       return html('<h1 id="intent">Checkout</h1>');
     }
+    const state=()=>liquid.parseAndRender(read('sections/local-delivery-state.liquid').split('{% schema %}')[0],{cart:getCart(),shop});
+    if(p==='/cart' && url.searchParams.has('sections'))return route.fulfill({json:{'dk-cart':await render(),'local-delivery-state':await state()}});
     if(p==='/cart' && url.searchParams.get('section_id')==='dk-cart')return html(await render());
-    if(p==='/cart')return html(layout('<main class="wrap dk-page"><p data-cart-page-message hidden></p>'+await render()+await liquid.renderFile('cart-delivery',{cart:getCart(),settings:{delivery_rates:''}})+'</main>'));
+    if(p==='/cart')return html(layout('<main class="wrap dk-page"><p data-cart-page-message hidden></p>'+await render()+await state()+await liquid.renderFile('cart-delivery',{cart:getCart(),routes,shop})+'</main>'));
     return route.fulfill({status:204});
   });
   const wait = (count,scope='#InterfaceCart')=>page.waitForSelector(scope+' [data-dk-content][data-count="'+count+'"][aria-busy="false"]');
@@ -92,17 +102,42 @@ async function run(browser, width) {
   await fit('.dk-page');
   await fit('.dk-page .dk-cart');
   await page.click('.dk-page .dk-map-link');
+  const local=page.locator('[data-local-order]');
+  await local.getByRole('button',{name:'Continuar'}).click();
+  await local.locator('[name="recipient"]').fill('Prueba local');
+  await local.locator('[name="contact_phone"]').fill('000000000');
+  await local.getByRole('button',{name:'Continuar'}).click();
   await page.waitForFunction(()=>document.querySelectorAll('[data-district-search] option').length===51);
-  assert.equal(await page.locator('[data-cart-delivery]').evaluate(el=>el.decokasaRequestItems().length),2);
-  await page.click('[data-map-center]');
-  await page.waitForFunction(()=>document.querySelector('[data-quote]').textContent.includes('cotizar'));
-  assert.equal(await page.locator('[data-dk-order] [name=delivery_plan]').count(),0);
+  assert.equal(await local.evaluate(el=>el.decokasaRequestItems().length),2);
+  await local.locator('[data-map-center]').click();
+  await local.locator('[name="street_address"]').fill('Dirección ficticia 1');
+  await local.getByRole('button',{name:'Guardar entrega en el carrito'}).click();
+  await page.waitForFunction(()=>document.querySelector('[data-local-status]').textContent.includes('Entrega guardada'));
+  const plan=JSON.parse(attributes['Distribución de entrega Lima']);
+  assert.equal(plan.entregas.length,1);
+  assert.equal(plan.productos.length,2);
+  assert.equal(plan.entregas[0].punto.length,2);
+  assert.equal(plan.contacto.telefono,'000000000');
+  assert.equal(plan.deliveryCentimos,1500);
+  assert.equal(plan.adelantoEstimadoCentimos,Math.max(1500,plan.subtotalCentimos>50000?Math.round(plan.subtotalCentimos/10):1000));
+  assert.equal(plan.totalCentimos,plan.adelantoEstimadoCentimos+plan.saldoEstimadoCentimos);
+  assert.equal(submissions,0);
+  await page.reload();
+  await page.click('.dk-page [data-dk-checkout]');
+  await page.waitForSelector('.request-dialog[open]');
+  await local.getByRole('button',{name:'Continuar'}).click();
+  assert.equal(await local.locator('[name="contact_phone"]').inputValue(),'000000000');
+  await local.getByRole('button',{name:'Continuar'}).click();
+  assert.equal(await local.locator('[name="street_address"]').inputValue(),'Dirección ficticia 1');
+  await page.locator('[data-local-clear]').click();
+  await page.waitForSelector('.dk-page [data-dk-checkout]');
+  assert.equal(attributes['Distribución de entrega Lima'],'');
   await fit('.dk-page');
   await page.click('.dk-page [data-key="101:one"] [data-dk-remove]');
   await wait(2,'.dk-page');
   assert.equal(items.length,1);
   assert.equal(items[0].variant_id,102);
-  assert.equal(await page.locator('[data-cart-delivery]').evaluate(el=>el.decokasaRequestItems().length),1);
+  assert.equal(await page.locator('[data-local-order]').evaluate(el=>el.decokasaRequestItems().length),1);
   await page.click('.dk-page [data-dk-checkout]');
   await page.waitForSelector('#intent');
   assert.equal(submissions,1);
