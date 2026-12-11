@@ -43,7 +43,7 @@ catalog.event(catalog.document.querySelector('[data-brand-choice="Biflex"]'),'cl
 catalog.event(catalog.document.querySelector('[data-filter-clear]'),'click');
 const sort=catalog.document.querySelector('[data-catalog-sort]');sort.value='title-descending';catalog.event(sort,'change');assert.equal(catalog.document.querySelector('[data-catalog-grid] [data-card]').dataset.brand,'Mundo Baby');
 sort.value='manual';catalog.event(sort,'change');assert.match(catalog.document.querySelector('[data-catalog-grid] [data-card]').dataset.title,/Audífonos/);
-test('Ficha general PVC conserva calculadora, variantes, solicitudes y consentimiento',async()=>{
+test('Ficha general PVC conserva calculadora, variantes y privacidad',async()=>{
 // The public PVC preview now uses its own landing. Keep exercising the general
 // product form against the same demo product instead of depending on that page.
 const root=path.resolve(__dirname,'..');
@@ -63,45 +63,20 @@ assert.equal(landingDoc.querySelector('.consent'),null);
 html=doc.toString();
 const pvc=load('generic-pvc-test.html','?utm_source=meta&ad_id=123',html);
 const $=s=>pvc.document.querySelector(s),area=$('[name=area]'),quantity=$('[name=quantity]');
-assert.equal($('fieldset').disabled,false);
+assert.equal($('[data-request-form]'),null);
 area.value='20';pvc.event(area,'input');assert.equal(Number(quantity.value),10);
-const form=$('[data-request-form]');
-const id=()=> $('[data-request-status]').textContent.match(/Referencia: ([a-f0-9-]+)/)[1];
-assert.equal(pvc.event(form,'submit'),false);const first=id();pvc.event(form,'submit');assert.equal(id(),first);
-area.value='22';pvc.event(area,'input');pvc.event(form,'submit');assert.notEqual(id(),first);
+assert.equal(Number($('[data-product-quantity]').value),10);
+area.value='22';pvc.event(area,'input');
 const variant=$('[data-option-link]:not([aria-current])');pvc.event(variant,'click');assert.equal(Number(quantity.value),10);assert.equal($('dd[data-sku]').textContent,'DEMO-PVC-002');assert.match($('[data-product-price]').textContent,/119/);
 assert.equal(Number($('[data-product-quantity]').value),10);
 pvc.event($('[data-quantity-step="1"]'),'click');assert.equal(Number(quantity.value),11);
-pvc.event($('[data-open-request]'),'click');assert.equal($('[data-request-details]').open,true);
+assert.equal($('[data-request-details]'),null);
 assert.equal([...pvc.document.querySelectorAll('[data-gallery-panel]')].filter(panel=>!panel.hidden).length,1);
 assert.equal($('[data-gallery-choice][aria-current]').dataset.galleryChoice,'demo-image-4-1');
-const latest=id();area.value='0';pvc.event(area,'input');pvc.event(form,'submit');assert.equal(id(),latest);assert.equal($('[data-calc-result]').classList.contains('error'),true);
+area.value='0';pvc.event(area,'input');assert.equal($('[data-calc-result]').classList.contains('error'),true);
 assert.equal(pvc.sends(),0);assert.equal([...pvc.data.keys()].some(k=>k.includes('draft')),false);
 });
-const multi=load('landing-audifonos.html');
-const m=s=>multi.document.querySelector(s);
-multi.event(m('[data-add-request]'),'click');
-multi.event(m('[data-option-link]:not([aria-current])'),'click');
-multi.event(m('[data-add-request]'),'click');
-multi.event(m('[data-open-request]'),'click');
-assert.equal(m('[data-request-details]').open,true);
-const request=m('[data-request-form]');
-multi.event(request,'submit');
-const receipt=()=>m('[data-request-status]').textContent;
-assert.match(receipt(),/Estándar: 1 unidad/);
-assert.match(receipt(),/Alternativa: 1 unidad/);
-assert.match(receipt(),/Total estimado:/);
-const multiReference=receipt().match(/Referencia: ([a-f0-9-]+)/)[1];
-multi.event(request,'submit');assert.ok(receipt().includes(multiReference));
-// Looking at another color without adding it does not change the request identity.
-multi.event(m('[data-option-link]:not([aria-current])'),'click');
-multi.event(request,'submit');assert.ok(receipt().includes(multiReference));
-multi.event(m('[data-line-step="1"]'),'click');
-assert.equal(m('[data-request-status]').hidden,true);
-multi.event(request,'submit');assert.equal(receipt().includes(multiReference),false);
-assert.equal(multi.sends(),0);
-assert.equal([...multi.data.keys()].some(k=>k.includes('draft')),false);
-console.log('DOM simulado: catálogo, PVC, galería, solicitud multicolor, reintentos, consentimiento y cero envíos: correctos. No verifica renderizado visual ni validez nativa de campos.');
+console.log('DOM local verificado sin enviar datos de clientes.');
 
 
 test('Atención al cliente ofrece correo y el WhatsApp del CRM en todas las páginas generales',()=>{

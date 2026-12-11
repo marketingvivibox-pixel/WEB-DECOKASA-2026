@@ -7,7 +7,6 @@
 {{ 'landing-piso-spc-desktop.css' | asset_url | stylesheet_tag }}
 {{ 'landing-piso-spc-tones.css' | asset_url | stylesheet_tag }}
 {{ 'request-form.css' | asset_url | stylesheet_tag }}
-<script src="{{ 'request-form.js' | asset_url }}" defer></script>
 <script src="{{ 'flooring-pricing.js' | asset_url }}" defer></script>
 <script src="{{ 'landing-piso-spc.js' | asset_url }}" defer></script>
 {% liquid
@@ -209,7 +208,7 @@
             <div class="spc-mini-space-copy"><span>{{ 'spc.calculator.your_space' | t }}</span><strong data-mini-area>— m²</strong></div>
             <div class="spc-mini-space-stage" data-mini-stage aria-hidden="true"></div>
           </div>
-          <a class="spc-button spc-button--order spc-calc-order" data-open-request href="#solicitud">{{ 'spc.calculator.request' | t }} <span aria-hidden="true">→</span></a>
+          <a class="spc-button spc-button--order spc-calc-order" data-open-request href="#solicitud">Revisar cajas <span aria-hidden="true">→</span></a>
           <p class="spc-estimate-note">{{ 'spc.calculator.estimate_note' | t }}</p>
           <p class="spc-calc-unit-price" data-calc-unit-price></p>
           {% render 'floor-quantity-prices', product: product %}
@@ -300,7 +299,7 @@
 </footer></div>
 
 {% render 'spc-tone-catalog', section_id: section.id, phone: phone, product: product %}
-<dialog class="spc-v2-dialog spc-v2-request-dialog request-dialog" data-spc-modal aria-labelledby="RequestTitle-{{ section.id }}"><button class="request-close" type="button" data-modal-close aria-label="Cerrar solicitud">×</button>{% render 'request-form', product: product, section_id: section.id, all_variants: true, coverage_m2: coverage %}</dialog>
+<dialog class="spc-v2-dialog spc-v2-request-dialog request-dialog" data-spc-modal aria-labelledby="RequestTitle-{{ section.id }}"><button class="request-close" type="button" data-modal-close aria-label="Cerrar selección">×</button>{% render 'request-form', product: product, section_id: section.id, all_variants: true, coverage_m2: coverage %}</dialog>
 <a class="spc-mobile-sticky-cta" data-spc-sticky-cta href="#calculadora-{{ section.id }}" inert><strong>Realizar pedido</strong><span>Calcula tus cajas de piso SPC →</span></a>
 </div>
 {% else %}

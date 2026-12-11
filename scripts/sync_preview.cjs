@@ -106,7 +106,7 @@ async function main() {
   landings['producto-piso-pvc.html'] = pvcStorefront.toString();
 
   const previewFiles = [...new Set([...fs.readdirSync(preview).filter(f => f.endsWith('.html') && !['DECOKASA-movil.html', 'render_pdf.html'].includes(f)), 'landing-piso-spc.html', 'libro-reclamaciones.html', 'producto-piso-pvc.html', 'producto-piso-spc.html'])];
-  const interfaceAssets = `<link data-preview-interface rel="stylesheet" href="${interfaceAssetUrl('decokasa-interface.css')}"><script data-preview-interface src="${interfaceAssetUrl('decokasa-interface.js')}" defer></script>`;
+  const interfaceAssets = `<link data-preview-interface rel="stylesheet" href="${interfaceAssetUrl('dk-cart.css')}"><link data-preview-interface rel="stylesheet" href="${interfaceAssetUrl('decokasa-interface.css')}"><script data-preview-interface src="${interfaceAssetUrl('decokasa-interface.js')}" defer></script>`;
   for (const file of previewFiles) {
     const rawFile = fs.existsSync(path.join(preview, file)) ? fs.readFileSync(path.join(preview, file), 'utf8') : '';
     const { document } = parseHTML(rawFile || '<!doctype html><html><head><title></title></head><body><footer></footer></body></html>');
@@ -136,7 +136,7 @@ async function main() {
     fs.writeFileSync(path.join(preview, file), html.replace(/[ \t]+$/gm, ''), 'utf8');
   }
   fs.mkdirSync(path.join(preview, 'assets'), { recursive: true });
-  for (const asset of fs.readdirSync(path.join(root, 'assets')).filter(name => /^(decokasa-.*\.webp|decokasa-(?:motion|interface)\.(css|js)|favicon\.png|flooring-pricing\.(css|js)|product-detail\.(css|js)|request-form\.(css|js)|libro-reclamaciones\.(css|js)|libro-ubigeo\.js|landing-piso-pvc\.(css|js)|pvc-.*\.webp|landing-piso-spc(?:-layout|-proportions|-desktop|-tones)?\.(css|js)|spc-catalogo-tonos-2026-11\.jpg|spc-.*\.(webp|png|svg|ttf|txt))$/.test(name))) {
+  for (const asset of fs.readdirSync(path.join(root, 'assets')).filter(name => /^(dk-cart\.css|decokasa-.*\.webp|decokasa-(?:motion|interface)\.(css|js)|favicon\.png|flooring-pricing\.(css|js)|product-detail\.(css|js)|request-form\.(css|js)|libro-reclamaciones\.(css|js)|libro-ubigeo\.js|landing-piso-pvc\.(css|js)|pvc-.*\.webp|landing-piso-spc(?:-layout|-proportions|-desktop|-tones)?\.(css|js)|spc-catalogo-tonos-2026-11\.jpg|spc-.*\.(webp|png|svg|ttf|txt))$/.test(name))) {
     fs.copyFileSync(path.join(root, 'assets', asset), path.join(preview, 'assets', asset));
   }
   console.log(`${previewFiles.length} preview pages synchronized with the Shopify sections.`);

@@ -35,7 +35,7 @@ test('Ficha Liquid: rutas, galería, variantes y ajustes editoriales sin datos d
   assert.ok(!hidden.querySelector('.interface-product-description'));
   assert.ok(!hidden.querySelector('.product-information'));
 });
-test('Opciones múltiples conservan IDs seleccionados y una combinación inexistente no permite solicitar', async () => {
+test('Opciones múltiples conservan IDs seleccionados y una combinación inexistente no permite agregar', async () => {
   const p = product();
   p.options_with_values.push({name:'Tamaño', position:2, selected_value:'M', values:[{id:21, name:'M', selected:true},{id:22, name:'L', selected:false}]});
   p.selected_or_first_available_variant = null;
@@ -43,7 +43,7 @@ test('Opciones múltiples conservan IDs seleccionados y una combinación inexist
   const doc = parseHTML(await html(p)).document;
   assert.equal(doc.querySelector('[data-option-link]:not([aria-current])').getAttribute('href'), '/products/ficha?option_values=demo-option-0-1,21');
   assert.equal(doc.querySelectorAll('[data-option-link]')[3].getAttribute('href'), '/products/ficha?option_values=demo-option-0-0,22');
-  assert.equal(doc.querySelector('[data-open-request]').getAttribute('aria-disabled'), 'true');
+  assert.equal(doc.querySelector('[data-interface-product-add]'), null);
   assert.equal(doc.querySelectorAll('[name=variant_id] option').length, 0);
   assert.ok(doc.querySelector('.product-no-image'));
 });
@@ -78,11 +78,11 @@ test('PVC sin precio confirmado muestra consulta y no ofrece un total cero ni un
   assert.equal(doc.querySelector('[data-product-price]'), null);
   assert.equal(doc.querySelector('[data-reward-goal]'), null);
   assert.equal(doc.querySelector('[data-estimated-amount]').textContent, 'Por confirmar');
-  assert.equal(doc.querySelector('[data-form-total]').textContent, 'Por confirmar');
+  assert.equal(doc.querySelector('[data-interface-product-add]'), null);
   assert.ok(doc.querySelector('[data-pvc]'));
   const ordinary = parseHTML(await html(p)).document;
-  assert.equal(ordinary.querySelector('[data-product-price]').dataset.cents, '0');
-  assert.equal(ordinary.querySelector('[data-product-page]').dataset.pricePending, undefined);
+  assert.equal(ordinary.querySelector('[data-interface-product-add]'), null);
+  assert.equal(ordinary.querySelector('[data-product-page]').dataset.pricePending, 'true');
 });
 test('PVC alterna precios pendientes y confirmados manteniendo cantidad, área y merma', async () => {
   const pages = [await html(pvcWithPendingPrice(1), {}, true), await html(pvcWithPendingPrice(0), {}, true)];
@@ -96,15 +96,15 @@ test('PVC alterna precios pendientes y confirmados manteniendo cantidad, área y
   assert.equal(app.document.querySelector('[data-estimated-amount]').textContent, 'Por confirmar');
   assert.equal(app.document.querySelector('[data-estimated-breakdown]').textContent, '3 cajas · Precio a consultar');
   app.click('[data-quantity-step="1"]');
-  assert.equal(app.document.querySelector('[data-form-qty]').textContent, '4 cajas');
-  assert.equal(app.document.querySelector('[data-form-total]').textContent, 'Por confirmar');
+  assert.equal(app.document.querySelector('[data-product-quantity]').value, '4');
+  assert.equal(app.document.querySelector('[data-interface-product-add]'), null);
   app.click('[data-option-link]:not([aria-current])');
   await settle();
   assert.equal(app.document.querySelector('[data-pvc] [name="area"]').value, '13.25');
   assert.equal(app.document.querySelector('[data-pvc] [name="waste"]').value, '7');
   assert.equal(app.document.querySelector('[data-product-quantity]').value, '4');
   assert.equal(app.document.querySelector('[data-estimated-amount]').textContent, 'S/. 480.00 PEN');
-  assert.equal(app.document.querySelector('[data-form-total]').textContent, 'S/. 480.00 PEN');
+  assert.equal(app.document.querySelector('[data-purchase-data] option').dataset.buyable, 'true');
   assert.ok(app.document.querySelector('[data-reward-goal]'));
   assert.equal(app.navigations.length, 0);
 });
@@ -185,20 +185,19 @@ test('Seleccionar un ángulo y cambiar de color reemplaza la galería sin mezcla
   assert.equal(app.document.querySelector('[name=name]').value, 'Cliente de prueba');
   assert.equal(app.navigations.length, 0);
 });
-test('Cambio nativo de variante reemplaza sección y conserva cantidad/contacto sin enviarlos', async () => {
+test('Cambio nativo de variante reemplaza sección y conserva cantidad sin pedir datos personales', async () => {
   const nextHTML = await html(product(1));
   const app = await runtime(()=>({ok:true, text:async()=>nextHTML}));
   const quantity = app.document.querySelector('[data-product-quantity]'); quantity.value='3';
   quantity.dispatchEvent(new app.window.Event('input', {bubbles:true}));
-  app.document.querySelector('[name=name]').value='Cliente de prueba';
-  app.document.querySelector('[data-request-details]').open=true;
+  assert.equal(app.document.querySelector('[name=name], [data-request-details]'), null);
   app.click('[data-option-link]:not([aria-current])');
   await settle();
   assert.match(app.document.querySelector('[data-product-price]').textContent, /140.00/);
   assert.equal(app.document.querySelector('dd[data-sku]').textContent, 'SKU-002');
   assert.equal(app.document.querySelector('[data-product-quantity]').value, '3');
-  assert.equal(app.document.querySelector('[name=name]').value, 'Cliente de prueba');
-  assert.equal(app.document.querySelector('[data-request-details]').open, true);
+  assert.equal(app.document.querySelector('[data-purchase-data] option').dataset.sku, 'SKU-002');
+  assert.equal(app.document.querySelector('[name=name], [data-request-details]'), null);
   assert.equal(app.loaded.length, 1);
   assert.equal(app.navigations.length, 0);
   assert.equal(app.requests.length, 1);
@@ -234,7 +233,6 @@ test('El botón de objetivo abre el modal de detalles y actualiza estado al alca
   const quantity = app.document.querySelector('[data-product-quantity]');
   quantity.value = '3';
   quantity.dispatchEvent(new app.window.Event('input', { bubbles: true }));
-  app.click('[data-add-request]');
   assert.ok(actionBtn.classList.contains('unlocked'));
   assert.match(app.document.querySelector('[data-reward-action-text]').textContent, /¡Regalo Desbloqueado!/);
 });
@@ -270,55 +268,28 @@ function chair(selected = 0) {
   p.price_max = 30000;
   return p;
 }
-test('Una solicitud conserva colores, IDs, SKU y precios distintos al cambiar la sección', async () => {
-  const nextHTML = await html(chair(1));
-  const app = await runtime(()=>({ok:true, text:async()=>nextHTML}), chair());
-  const $ = selector=>app.document.querySelector(selector);
-  assert.equal($('[data-open-request]').getAttribute('aria-disabled'), 'true');
-  assert.equal($('[data-reward-goal]').dataset.threshold, '54000');
-  app.click('[data-add-request]');
-  assert.equal($('[data-reward-percent]').textContent, '52% de la meta');
-  assert.match($('[data-reward-title]').textContent, /261.00 PEN/);
-  const draft = {id:'test-reference', snapshot:'test'};
-  $('[data-request-form]').decokasaDraft = draft;
-  app.click('[data-option-link]:not([aria-current])'); await settle();
-  assert.equal($('[data-request-form]').decokasaDraft, draft);
-  assert.equal($('[data-reward-goal]').dataset.threshold, '54000');
-  assert.equal($('[data-reward-current]').textContent, 'S/. 279.00 PEN');
-  app.click('[data-add-request]');
-  const items = JSON.parse(JSON.stringify($('[data-request-form]').decokasaRequestItems()));
-  assert.deepEqual(items.map(item=>[item.title,item.shopify_variant_id,item.sku,item.quantity,item.price_cents]), [
-    ['Blanco','DEMO-V-0-A','SKU-001',1,27900],
-    ['Negro','DEMO-V-0-B','SKU-002',1,30000]
-  ]);
-  assert.equal($('[data-estimated-amount]').textContent, 'S/. 579.00 PEN');
-  assert.equal($('[data-reward-current]').textContent, 'S/. 579.00 PEN');
-  assert.equal($('[data-reward-percent]').textContent, '100% de la meta');
-  assert.ok($('[data-reward-goal]').classList.contains('unlocked'));
-  assert.equal($('[data-open-request]').getAttribute('aria-disabled'), 'false');
-  assert.equal(app.document.querySelectorAll('[data-request-form-lines] li').length, 2);
-  assert.equal(app.navigations.length, 0);
-  // Repeating the current color merges quantities, not duplicate lines.
-  app.click('[data-add-request]');
-  assert.equal(app.document.querySelectorAll('[data-request-line]').length, 2);
-  assert.equal($('[data-request-line="DEMO-V-0-B"] [data-line-quantity]').value, '2');
-  assert.equal($('[data-estimated-amount]').textContent, 'S/. 879.00 PEN');
-  app.click('[data-request-line="DEMO-V-0-A"] [data-line-step="1"]');
-  assert.equal($('[data-estimated-amount]').textContent, 'S/. 1158.00 PEN');
-  assert.ok($('[data-reward-modal-open]').classList.contains('unlocked'));
-  app.click('[data-request-line="DEMO-V-0-B"] [data-line-remove]');
-  assert.equal($('[data-estimated-amount]').textContent, 'S/. 558.00 PEN');
-  assert.ok($('[data-reward-modal-open]').classList.contains('unlocked'));
-  app.click('[data-line-step="-1"]');
-  assert.equal($('[data-estimated-amount]').textContent, 'S/. 279.00 PEN');
-  assert.equal($('[data-reward-modal-open]').classList.contains('unlocked'), false);
-  app.click('[data-line-remove]');
-  assert.equal($('[data-estimated-amount]').textContent, 'S/. 0.00 PEN');
-  assert.equal($('[data-open-request]').getAttribute('aria-disabled'), 'true');
-  assert.equal($('[data-enable-form]').disabled, true);
-  assert.equal($('[data-reward-percent]').textContent, '0% de la meta');
+test('Cada color usa su variante, precio y SKU sin una lista paralela en la ficha', async () => {
+  for (const index of [0,1]) {
+    const p = chair(index);
+    const doc = parseHTML(await html(p)).document;
+    const selected = doc.querySelector('[data-purchase-data] option[selected]');
+    assert.equal(selected.value, p.variants[index].id);
+    assert.equal(selected.dataset.sku, p.variants[index].sku);
+    assert.equal(Number(selected.dataset.price), p.variants[index].price);
+    assert.equal(selected.dataset.buyable, 'true');
+    assert.equal(doc.querySelectorAll('[data-interface-product-add]').length, 1);
+    assert.equal(doc.querySelector('[data-request-builder],[data-request-form],[data-add-request]'), null);
+  }
 });
-
+test('Sin stock, SKU o precio, se ofrece asesoría en lugar de agregar al carrito', async () => {
+  for (const patch of [{available:false}, {sku:''}, {price:0}]) {
+    const p = chair();
+    Object.assign(p.selected_or_first_available_variant, patch);
+    const doc = parseHTML(await html(p)).document;
+    assert.equal(doc.querySelector('[data-interface-product-add]'), null);
+    assert.match(doc.querySelector('a.product-cta').href, /^https:\/\/wa\.me\//);
+  }
+});
 test('Meta global usa el mayor precio de venta, aunque la variante no esté disponible, e ignora la meta fija anterior', async () => {
   const p = chair();
   p.variants[1].available = false;
@@ -352,29 +323,12 @@ test('Producto único: meta redondeada al céntimo, desbloqueo en el importe exa
   assert.equal(empty.document.querySelector('[data-reward-goal]'), null);
   assert.equal(empty.document.querySelector('[data-reward-modal]'), null);
 });
-test('Cantidades inválidas no se agregan y las ediciones válidas recalculan el total', async () => {
+test('La cantidad de la ficha se comparte con la estimación de la variante', async () => {
   const app = await runtime(()=>{throw Error('No network needed');}, chair());
-  const $ = selector=>app.document.querySelector(selector);
-  for (const value of ['0','-1','1.5','1000001','NaN','']) {
-    $('[data-product-quantity]').value = value;
-    app.click('[data-add-request]');
-    assert.equal(app.document.querySelectorAll('[data-request-line]').length, 0);
-  }
-  $('[data-product-quantity]').value = '1'; app.click('[data-add-request]');
-  const input = $('[data-line-quantity]');
-  input.value = '3'; input.dispatchEvent(new app.window.Event('input', {bubbles:true}));
-  assert.equal($('[data-estimated-amount]').textContent, 'S/. 837.00 PEN');
-  input.value = '0'; input.dispatchEvent(new app.window.Event('change', {bubbles:true}));
-  assert.equal(input.value, '3');
-  assert.equal($('[data-estimated-amount]').textContent, 'S/. 837.00 PEN');
-});
-test('Un fallo al cambiar de color conserva la solicitud y permite reintentar', async () => {
-  const app = await runtime(()=>({ok:false}), chair());
-  app.click('[data-add-request]');
-  app.click('[data-option-link]:not([aria-current])'); await settle();
-  assert.equal(app.navigations.length, 0);
-  assert.equal(app.document.querySelectorAll('[data-request-line]').length, 1);
-  assert.equal(app.document.querySelector('[data-estimated-amount]').textContent, 'S/. 279.00 PEN');
-  assert.match(app.document.querySelector('[data-selection-status]').textContent, /reintentar/);
+  const input = app.document.querySelector('[data-product-quantity]');
+  input.value = '3';
+  input.dispatchEvent(new app.window.Event('input', {bubbles:true}));
+  assert.equal(app.document.querySelector('[data-purchase-data] [name=quantity]').value, '3');
+  assert.equal(app.document.querySelector('[data-estimated-amount]').textContent, 'S/. 837.00 PEN');
 });
 

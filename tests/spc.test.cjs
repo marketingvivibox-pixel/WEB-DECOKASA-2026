@@ -459,7 +459,7 @@ test('SPC: el catálogo abre la familia elegida, cambia de tonos y limpia los ev
   assert.equal(dialog.open, false);
 });
 
-test('SPC: la solicitud de escritorio añade el acabado y conserva el comportamiento móvil publicado', () => {
+test('SPC: pasa cajas calculadas al carrito sin generar solicitudes ni mensajes', () => {
   const {runInNewContext} = require('node:vm');
   const source = fs.readFileSync(path.join(root, 'assets/landing-piso-spc.js'), 'utf8');
   const open = source.slice(source.indexOf('      function openOrderModal()'), source.indexOf('      function closeOrderModal()'));
@@ -482,20 +482,13 @@ test('SPC: la solicitud de escritorio añade el acabado y conserva el comportami
   };
   const desktop = build(true);
   assert.equal(desktop.quantity.value, 11);
-  assert.match(desktop.comment.value, /Acabado seleccionado: SPC-001-2/);
-  desktop.comment.value = 'Mi comentario personalizado';
-  desktop.reopen();
-  assert.equal(desktop.comment.value, 'Mi comentario personalizado');
+  assert.equal(desktop.comment.value, '');
   const mobile = build(false);
   assert.equal(mobile.quantity.value, 11);
-  assert.equal(mobile.comment.value, 'Solicitud de Piso SPC: 11 cajas calculadas para 20.00 m² netos (+10% merma) (cobertura total 24.16 m²). Acabado seleccionado: SPC-001-2.');
-  mobile.comment.value = 'Anterior';
-  mobile.reopen();
-  assert.match(mobile.comment.value, /^Solicitud de Piso SPC: 11 cajas/);
+  assert.equal(mobile.comment.value, '');
   mobile.context.lastCalculation = null;
-  mobile.comment.value = 'Consulta sin medidas';
   mobile.reopen();
-  assert.equal(mobile.comment.value, 'Consulta sin medidas');
+  assert.equal(mobile.quantity.value, 11);
 });
 
 test('SPC: rechaza áreas y rendimientos inválidos, sin producir pedidos ficticios', () => {
@@ -549,13 +542,13 @@ test('SPC: ambas rutas usan 11 acabados, miniaturas, ambientes y precios nativos
   assert.equal(standard.querySelector('.floor-quantity-prices tbody').children.length, tiers.length);
   const landing = parseHTML(await engine.parseAndRender(source, {...context, request:{path:'/products/piso-spc/landing'}})).document;
   assert.equal(landing.querySelectorAll('[data-tone-select]').length, 11);
-  assert.equal(landing.querySelectorAll('[name="variant_id"] option').length, 11);
-  assert.equal(landing.querySelector('[name="variant_id"] option[selected]').value, product.variants[2].id);
+  assert.equal(landing.querySelectorAll('[name="id"] option').length, 11);
+  assert.equal(landing.querySelector('[name="id"] option[selected]').value, product.variants[2].id);
   assert.deepEqual(floorPricing.read(landing.querySelector('[data-request-form]')), tiers);
   assert.equal(landing.querySelector('.floor-quantity-prices tbody').children.length, tiers.length);
 });
 
-test('SPC: elegir un acabado cambia ambiente, solicitud y URL conservando la selección al reabrir', async () => {
+test('SPC: elegir un acabado cambia ambiente, variante y URL conservando la selección al reabrir', async () => {
   const {runInNewContext} = require('node:vm');
   const engine = new Liquid({root:path.join(root, 'snippets'), extname:'.liquid'});
   filters(engine);
@@ -563,7 +556,7 @@ test('SPC: elegir un acabado cambia ambiente, solicitud y URL conservando la sel
   const product = spcFixture();
   const catalog = await engine.renderFile('spc-tone-catalog', {section_id:'test', phone:'51914158674', product});
   const options = product.variants.map(v => `<option value="${v.id}" data-sku="${v.sku}">${v.title}</option>`).join('');
-  const {document, window:dom} = parseHTML(`<main><button data-tone-open="selected">Cambiar</button><img data-finish-image><strong data-finish-summary></strong><select name="variant_id">${options}</select>${catalog}</main>`);
+  const {document, window:dom} = parseHTML(`<main><button data-tone-open="selected">Cambiar</button><img data-finish-image><strong data-finish-summary></strong><form data-request-form><select name="id">${options}</select></form>${catalog}</main>`);
   const page = document.querySelector('main'), dialog = page.querySelector('dialog'), select = page.querySelector('select');
   let value = product.variants[0].id;
   Object.defineProperty(select, 'value', {get:() => value, set:next => {value = next;}});

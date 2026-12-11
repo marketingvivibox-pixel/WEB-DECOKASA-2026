@@ -415,7 +415,7 @@
     const filters = [...dialog.querySelectorAll('[data-tone-filter]')];
     const cards = [...dialog.querySelectorAll('[data-tone-family]')];
     const choices = [...dialog.querySelectorAll('[data-tone-select]')];
-    const variantSelect = page.querySelector('[name="variant_id"]');
+    const variantSelect = page.querySelector('[data-request-form] [name="id"]');
     const families = ['calidos', 'oscuros', 'neutros'];
     const labels = ['cálidos', 'oscuros', 'neutros'];
     const listeners = [];
@@ -1002,7 +1002,7 @@
         const unitEl = form.querySelector('[data-calc-unit-price]');
         if (!lastCalculation) { estimateEl.textContent = '—'; if (unitEl) unitEl.textContent = ''; return; }
         const request = page.querySelector('#solicitud [data-request-form]');
-        const select = request?.querySelector('[name="variant_id"]');
+        const select = request?.querySelector('[name="id"]');
         const option = select?.selectedOptions?.[0] || select?.querySelector('option[selected]');
         const total = estimateTotal(lastCalculation.boxes, option?.dataset.price, pricing?.read(request));
         const currency = new Intl.NumberFormat('es-PE', {
@@ -1120,7 +1120,6 @@
       const modalEl = page.querySelector('[data-spc-modal]');
       let scheduleStickyCta = () => {};
       let requestReturnFocus;
-      let generatedRequestComment = '';
 
       function openOrderModal() {
         if (!modalEl) return;
@@ -1130,36 +1129,10 @@
         if (reqForm) {
           const fieldset = reqForm.querySelector('fieldset');
           if (fieldset) fieldset.disabled = false;
-          const submitBtn = reqForm.querySelector('[data-enable-form]');
-          if (submitBtn) submitBtn.disabled = false;
           const qtyInput = reqForm.querySelector('[name="quantity"]');
           if (qtyInput && lastCalculation && lastCalculation.boxes > 0) {
             qtyInput.value = lastCalculation.boxes;
             qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
-          }
-          const commentInput = reqForm.querySelector('[name="comment"]');
-          const desktopRequest = window.matchMedia('(min-width: 1024px)').matches;
-          const canUpdateComment = desktopRequest
-            ? commentInput && (!commentInput.value.trim() || commentInput.value === generatedRequestComment)
-            : commentInput && lastCalculation && lastCalculation.boxes > 0;
-          if (canUpdateComment) {
-            const finish = reqForm.querySelector('[name="variant_id"]')?.selectedOptions?.[0]?.textContent.trim();
-            const finishReference = finish ? ` Acabado seleccionado: ${finish}.` : '';
-            if (lastCalculation && lastCalculation.boxes > 0) {
-              const wasteMsg = lastCalculation.includeWaste ? ' (+10% merma)' : '';
-              let details = '';
-              if (currentMode === 'dimensions') {
-                const rooms = getRoomsData();
-                if (rooms && rooms.length > 0) {
-                  const rDetails = rooms.map(r => `${r.name || 'Ambiente'}: ${number.format(r.length)}m × ${number.format(r.width)}m (${number.format(r.area)} m²)`).join(', ');
-                  details = ` [Ambientes: ${rDetails}]`;
-                }
-              }
-              generatedRequestComment = `Solicitud de Piso SPC: ${lastCalculation.boxes} cajas calculadas para ${number.format(lastCalculation.netArea)} m² netos${wasteMsg} (cobertura total ${number.format(lastCalculation.covered)} m²).${details}${finishReference}`;
-            } else {
-              generatedRequestComment = `Me gustaría recibir asesoría para mi proyecto con piso SPC.${finishReference}`;
-            }
-            commentInput.value = generatedRequestComment;
           }
         }
         modalEl.showModal();
@@ -1229,12 +1202,11 @@
         const fieldset = reqForm.querySelector('fieldset');
         const submitBtn = reqForm.querySelector('[data-enable-form]');
         if (fieldset) fieldset.disabled = false;
-        if (submitBtn) submitBtn.disabled = false;
 
         const qtyInput = reqForm.querySelector('[name="quantity"]');
         const summaryQty = reqForm.closest('.form-box')?.querySelector('[data-form-qty]');
         const summaryTotal = reqForm.closest('.form-box')?.querySelector('[data-form-total]');
-        const select = reqForm.querySelector('[name="variant_id"]');
+        const select = reqForm.querySelector('[name="id"]');
         const currency = reqForm.dataset.currency || 'PEN';
 
         function updateFormSummary() {
@@ -1257,16 +1229,23 @@
 
         select?.addEventListener('change', updateFormSummary);
         select?.addEventListener('change', updateEstimate);
-        reqForm.addEventListener('submit', e => {
-          e.preventDefault();
-          if (!reqForm.reportValidity()) return;
-          const statusEl = reqForm.querySelector('[data-request-status]');
-          if (statusEl) {
-            statusEl.textContent = window.decokasaRequestForms?.formatSummary(reqForm) || 'Simulación completada. No se ha enviado ni registrado una solicitud. Contacta con un asesor para realizar tu pedido.';
-            statusEl.hidden = false;
-            statusEl.focus();
-          }
-        });
+      function canAddFinish() {
+        const option = select?.selectedOptions?.[0] || select?.querySelector('option[selected]');
+        const ok = option?.dataset.buyable === 'true' && Boolean(option.dataset.sku?.trim());
+        submitBtn.disabled = !ok;
+        reqForm.querySelector('[data-finish-help]').hidden = ok;
+        return ok;
+      }
+      select?.addEventListener('change', canAddFinish);
+      window.addEventListener('pageshow', canAddFinish);
+      canAddFinish();
+      reqForm.addEventListener('submit', event => {
+        if (submitBtn.disabled || !canAddFinish() || !reqForm.reportValidity()) {
+          event.preventDefault();
+          return;
+        }
+        submitBtn.disabled = true;
+      });
       }
 
       form.addEventListener('submit', event => {
