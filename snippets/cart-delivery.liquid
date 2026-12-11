@@ -11,7 +11,7 @@
   <p>Marca un punto para estimar el envío. El mapa es orientativo. Al continuar la compra, ingresa la dirección y revisa la tarifa final en Shopify.</p>
   <p>Para varias direcciones, cotiza cada destino y coordina la entrega <a href="https://wa.me/51914158674?text=Hola%2C%20quisiera%20coordinar%20mi%20env%C3%ADo." target="_blank" rel="noopener noreferrer">por WhatsApp</a>.</p>
           <div class="dk-delivery" data-dk-delivery data-service="{{ settings.delivery_service_url | escape }}"
-            data-tariffs="{{ settings.delivery_rates | escape }}"
+            data-tariffs="{% if shop.metafields.decokasa.delivery_rates != blank %}{{ shop.metafields.decokasa.delivery_rates.value | json | escape }}{% else %}{{ settings.delivery_rates | escape }}{% endif %}"
             data-lima-one="{{ 'delivery-lima-1.json' | asset_url | escape }}"
             data-lima-two="{{ 'delivery-lima-2.json' | asset_url | escape }}"
             data-lima-three="{{ 'delivery-lima-3.json' | asset_url | escape }}"

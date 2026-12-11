@@ -1,0 +1,27 @@
+name: Pruebas de Delivery Decokasa
+on:
+  push:
+    paths:
+      - 'integrations/delivery/**'
+      - 'snippets/cart-delivery.liquid'
+      - 'assets/delivery-*.js'
+      - 'assets/delivery-lima-*.json'
+      - '.github/workflows/delivery-app.yml'
+  pull_request:
+    paths:
+      - 'integrations/delivery/**'
+      - 'snippets/cart-delivery.liquid'
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test integrations/delivery/shopify-app/app.test.cjs
+      - run: npm run test:delivery
+      - run: npm ci --prefix integrations/libro-reclamaciones/pruebas --ignore-scripts
+      - run: npm run test:libro
