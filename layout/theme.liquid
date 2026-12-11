@@ -49,5 +49,8 @@
       {% section 'footer' %}
     {% endunless %}
     {% if custom_landing %}{% render 'book-link' %}{% endif %}
+    {% if request.design_mode and request.page_type == 'product' %}
+      {% render 'delivery-editor' %}
+    {% endif %}
   </body>
 </html>

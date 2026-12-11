@@ -9,7 +9,7 @@ const {rows} = require('../integrations/delivery/server.cjs');
 const catalog = require('../integrations/delivery/catalog.cjs');
 const script = fs.readFileSync(path.resolve(__dirname,'../assets/delivery.js'),'utf8');
 
-function fixture() {
+function fixture(themeTariffs) {
   const catalogData=catalog(rows());
   const raw=catalogData.empty();
   raw.bases[30]={status:'enabled',cents:1900};raw.bases[46]={status:'enabled',cents:1500};
@@ -30,6 +30,9 @@ function fixture() {
   });
   find('[data-delivery-address]').querySelectorAll=()=>fields;
   find('[data-dk-delivery]').dataset={service:'https://delivery.example.invalid',mapJs:'leaflet.js',mapCss:'leaflet.css'};
+  if(themeTariffs!==undefined) Object.assign(find('[data-dk-delivery]').dataset,{
+    service:'',tariffs:themeTariffs,limaOne:'one',limaTwo:'two',limaThree:'three'
+  });
   find('[data-region]').value='local';
   const lines=[{title:'Negra',shopify_variant_id:1,quantity:2,price_cents:12000},
     {title:'Gris',shopify_variant_id:2,quantity:1,price_cents:20000}];
@@ -41,7 +44,7 @@ function fixture() {
     control:{attribution:()=>marker},tileLayer:()=>marker};
   const document={querySelectorAll:()=>[],createElement:element,head:{append(child){child.onload();}}};
   const window={DecokasaDeliveryCore:core,L:leaflet,confirm:()=>true};
-  const fetch=async (url,options)=>{requests.push({url,options});return {ok:true,json:async()=>snapshot};};
+  const fetch=async (url,options)=>{requests.push({url,options});return {ok:true,json:async()=>themeTariffs===undefined ? snapshot : {features:url==='one'?rows():[]}};};
   vm.runInNewContext(script,{window,document,location:{origin:'https://shop.example.invalid'},fetch,URL,Option:function(){},
     AbortSignal:{timeout(){}}});
   const controller=window.DecokasaDelivery.mount(form);
@@ -105,4 +108,25 @@ test('Las otras provincias mantienen la solicitud asistida sin una tarifa fictic
   find('[name=province]').value='Lima';assert.equal(controller.beforeSubmit(),false);
   find('[name=province]').value='Arequipa';assert.equal(controller.beforeSubmit(),true);
   assert.equal(controller.summary(),null);assert.equal(find('[name=delivery_plan]').disabled,true);
+});
+
+test('Tema sin tarifas permite cotizar con asesor sin gratuidad ni cobro',async()=>{
+  const {controller,tick,pin,address,find,requests}=fixture('');
+  controller.enter();await tick();pin(-77.0314,-12.121);address('Dirección de prueba');
+  assert.equal(controller.beforeSubmit(),true);
+  const plan=JSON.parse(find('[name=delivery_plan]').value);
+  assert.equal(plan.assisted,true);
+  for (const part of ['delivery','total','advance','balance']) assert.equal(plan[part],null);
+  assert.match(controller.summary().join(' '),/Por cotizar/);
+  assert.doesNotMatch(controller.summary().join(' '),/S\/|gratis/);
+  assert.equal(requests.length,3);
+});
+test('La tarifa configurada en Shopify se usa al confirmar y respeta bloqueos',async()=>{
+  for(const tariff of ['18,50','X']) {
+    const {controller,tick,pin,address,find}=fixture('Miraflores = '+tariff);
+    controller.enter();await tick();pin(-77.0314,-12.121);address('Dirección de prueba');
+    assert.equal(controller.beforeSubmit(),tariff!=='X');
+    if(tariff!=='X') assert.equal(JSON.parse(find('[name=delivery_plan]').value).delivery,1850);
+    else assert.equal(find('[name=delivery_plan]').disabled,true);
+  }
 });
