@@ -37,7 +37,6 @@ jobs:
       - run: npm run test:delivery
       - run: npm ci --prefix integrations/libro-reclamaciones/pruebas --ignore-scripts
       - run: npm run test:libro
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm install --prefix "$RUNNER_TEMP/decokasa-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+      - run: npm install --prefix "$RUNNER_TEMP/decokasa-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0 liquidjs@10.24.0
       - name: Probar carrito y entregas en Chrome
         run: NODE_PATH="$RUNNER_TEMP/decokasa-browser/node_modules" node tests/cart.chromium.cjs
