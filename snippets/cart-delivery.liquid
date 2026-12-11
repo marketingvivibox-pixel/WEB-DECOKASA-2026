@@ -21,7 +21,7 @@
         </ol>
       </div>
       <button type="button" class="dk-link" data-local-clear hidden>Quitar el plan de entrega guardado</button>
-      <form data-local-order data-cart-url="{{ routes.cart_url | escape }}" data-update-url="{{ routes.cart_update_url | append: '.js' | escape }}" novalidate>
+      <form data-local-order{% if shop.metafields.decokasa.checkout_lima_activo.value == true %} data-checkout-endpoint="/apps/entregas-web/session"{% endif %} data-cart-url="{{ routes.cart_url | escape }}" data-update-url="{{ routes.cart_update_url | append: '.js' | escape }}" novalidate>
         <section class="request-step" data-request-step>
           <h3 tabindex="-1">Revisa tu pedido</h3>
           <ul class="request-form-lines" data-local-lines></ul>
@@ -31,6 +31,9 @@
           <h3 tabindex="-1">Datos de contacto</h3>
           <label>Nombre de quien recibe<input name="recipient" autocomplete="name" maxlength="90" required></label>
           <label>Teléfono o WhatsApp para coordinar la entrega<input name="contact_phone" type="tel" autocomplete="tel" minlength="7" maxlength="25" required></label>
+          {% if shop.metafields.decokasa.checkout_lima_activo.value == true %}
+            <label>Correo para la confirmación<input name="contact_email" type="email" autocomplete="email" maxlength="254" required></label>
+          {% endif %}
         </section>
         <section class="request-step" data-request-step hidden>
           <h3 tabindex="-1">Dirección de entrega</h3>
@@ -79,7 +82,19 @@
           <p data-delivery-error role="alert" tabindex="-1" hidden></p>
           <input type="hidden" name="delivery_plan" disabled>
 
-          <p>Guarda los destinos en tu carrito. El pago del adelanto en línea está pendiente de habilitación.</p>
+          {% if shop.metafields.decokasa.checkout_lima_activo.value == true %}
+            <label>Importe que deseas pagar
+              <select name="payment_mode" required>
+                <option value="">Elige una opción</option>
+                <option value="full">Pagar el total con delivery</option>
+                {% if shop.metafields.decokasa.contraentrega_lima_activa.value == true %}
+                  <option value="deposit">Pagar solo el adelanto</option>
+                {% endif %}
+              </select>
+            </label>
+          {% else %}
+            <p>Guarda los destinos en tu carrito. El pago del adelanto en línea está pendiente de habilitación.</p>
+          {% endif %}
         </section>
         <div class="request-actions">
           <button type="button" class="request-back" data-local-back hidden>Volver</button>

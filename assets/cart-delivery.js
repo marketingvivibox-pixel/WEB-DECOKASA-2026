@@ -28,6 +28,7 @@
           items.some((item,i) => saved.productos[i].linea !== item.key || saved.productos[i].cantidad !== item.quantity)) return;
       form.elements.recipient.value = saved.contacto.nombre;
       form.elements.contact_phone.value = saved.contacto.telefono;
+      if (form.elements.contact_email) form.elements.contact_email.value = saved.contacto.email || '';
       restoreStops = saved.entregas.map(s => ({point:s.punto,quantities:s.cantidades,
         address:{street_address:s.direccion,address_reference:s.referencia}}));
     } catch { restoreStops = null; }
@@ -59,7 +60,7 @@
       progress[i].classList.toggle('is-complete', i < step);
     });
     back.hidden = step === 0;
-    next.textContent = step === 2 ? 'Guardar entrega en el carrito' : 'Continuar';
+    next.textContent = step === 2 ? (form.dataset.checkoutEndpoint ? 'Continuar al pago' : 'Guardar entrega en el carrito') : 'Continuar';
     if (step === 0) {
       const lines = form.querySelector('[data-local-lines]');
       lines.replaceChildren();
@@ -143,7 +144,7 @@
         fingerprint(fresh) !== before || fingerprint(view()) !== before || !dialog.open || step !== 2) {
       throw Error('El carrito o las tarifas cambiaron. Actualiza la página y revisa los importes.');
     }
-    const contact = {nombre:form.elements.recipient.value.trim(),telefono:form.elements.contact_phone.value.trim()};
+    const contact = {nombre:form.elements.recipient.value.trim(),telefono:form.elements.contact_phone.value.trim(),email:form.elements.contact_email?.value.trim() || ''};
     const plan = {version:1, revision:receipt.revision, contacto:contact,
       productos:receipt.items.map(i => ({linea:i.key, sku:i.sku, cantidad:i.quantity})),
       entregas:receipt.stops.map(s => ({punto:s.point, distrito:s.district, direccion:s.address.street_address,
@@ -164,12 +165,33 @@
     state().dataset.savedDelivery = value;
     restoredCart = value;
     tell('Entrega guardada en tu carrito. Aún no se generó un pedido ni se realizó un cobro.');
+    return {plan,cart};
+  }
+  async function checkout(plan,cart,mode) {
+    if (cart.items.some(item=>item.selling_plan_allocation || Object.keys(item.properties || {}).length))
+      throw Error('Los artículos personalizados requieren coordinación con un asesor.');
+    const discountCodes=(cart.discount_codes || []).filter(d=>d.applicable!==false).map(d=>d.code);
+    const details={plan,mode,discountCodes};
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(details)));
+    const key='dk-delivery:'+Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+    let requestId=sessionStorage.getItem(key);
+    if (!requestId) { requestId=crypto.randomUUID(); sessionStorage.setItem(key,requestId); }
+    const response=await fetch(form.dataset.checkoutEndpoint,{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({requestId,...details})});
+    const data=await response.json().catch(()=>({}));
+    if (!response.ok) throw Error(data.message || 'El pago aún no está disponible. Tus entregas siguen guardadas.');
+    const expected=mode==='full'?plan.totalCentimos:plan.adelantoEstimadoCentimos;
+    if (data.dueNow!==expected || data.total!==plan.totalCentimos) throw Error('Revisa el importe antes de continuar.');
+    const url=new URL(data.checkout);
+    if (url.protocol!=='https:' || ![location.hostname,window.Shopify?.shop,'checkout.shopify.com'].includes(url.hostname))
+      throw Error('La sesión de pago no es válida.');
+    location.assign(url.href);
   }
   form.addEventListener('submit',async event => {
     event.preventDefault();
     if (saving) return;
     if (step === 0 && form.decokasaCartPricing().subtotal === null) { tell('Revisa los artículos señalados en el carrito.'); return; }
-    for (const input of steps[step].querySelectorAll('input:not([type="hidden"])')) {
+    for (const input of steps[step].querySelectorAll('input:not([type="hidden"]),select')) {
       if (!input.reportValidity()) return;
     }
     if (step < 2) { show(step+1); return; }
@@ -178,9 +200,14 @@
     if (!controller.beforeSubmit()) return;
     const receipt = JSON.parse(form.elements.delivery_plan.value);
     if (receipt.assisted || receipt.total === null) { tell('La tarifa de este pedido requiere confirmación de un asesor.'); return; }
+    const mode=form.elements.payment_mode?.value;
+    if (mode==='deposit' && receipt.advance===null) { tell('Esta compra requiere coordinación para contraentrega.'); return; }
     saving = true;
     form.inert = true;
-    try { await savePlan(receipt); } catch (error) { tell(error.message); }
+    try {
+      const {plan,cart}=await savePlan(receipt);
+      if(form.dataset.checkoutEndpoint) await checkout(plan,cart,mode);
+    } catch (error) { tell(error.message); }
     finally { saving = false; form.inert = false; }
   });
   reveal();
