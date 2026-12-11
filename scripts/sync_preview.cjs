@@ -25,6 +25,7 @@ const collections = Object.fromEntries(Object.entries(require('../tests/catalog-
 const routes = { root_url: 'DECOKASA-inicio.html', search_url: 'catalogo.html', all_products_collection_url: 'catalogo.html', collections_url: 'collections' };
 const settingsDataRaw = fs.readFileSync(path.join(root, 'config/settings_data.json'), 'utf8');
 const globalThemeSettings = JSON.parse(settingsDataRaw.replace(/\/\*[\s\S]*?\*\//, '').trim()).current || {};
+if (process.env.DELIVERY_PREVIEW === '1') globalThemeSettings.delivery_service_url = 'http://127.0.0.1:' + (process.env.DELIVERY_PORT || '4176');
 async function section(name, overrides = {}, context = {}) {
   const raw = fs.readFileSync(path.join(root, 'sections', `${name}.liquid`), 'utf8');
   const schema = JSON.parse(raw.match(/{% schema %}([\s\S]*?){% endschema %}/)[1]);
@@ -136,7 +137,7 @@ async function main() {
     fs.writeFileSync(path.join(preview, file), html.replace(/[ \t]+$/gm, ''), 'utf8');
   }
   fs.mkdirSync(path.join(preview, 'assets'), { recursive: true });
-  for (const asset of fs.readdirSync(path.join(root, 'assets')).filter(name => /^(decokasa-.*\.webp|decokasa-(?:motion|interface)\.(css|js)|favicon\.png|flooring-pricing\.(css|js)|product-detail\.(css|js)|request-form\.(css|js)|libro-reclamaciones\.(css|js)|libro-ubigeo\.js|landing-piso-pvc\.(css|js)|pvc-.*\.webp|landing-piso-spc(?:-layout|-proportions|-desktop|-tones)?\.(css|js)|spc-catalogo-tonos-2026-11\.jpg|spc-.*\.(webp|png|svg|ttf|txt))$/.test(name))) {
+  for (const asset of fs.readdirSync(path.join(root, 'assets')).filter(name => /^(decokasa-.*\.webp|decokasa-(?:motion|interface)\.(css|js)|favicon\.png|flooring-pricing\.(css|js)|product-detail\.(css|js)|request-form\.(css|js)|delivery(?:-core|-leaflet)?\.(css|js)|delivery-lima-[123]\.json|libro-reclamaciones\.(css|js)|libro-ubigeo\.js|landing-piso-pvc\.(css|js)|pvc-.*\.webp|landing-piso-spc(?:-layout|-proportions|-desktop|-tones)?\.(css|js)|spc-catalogo-tonos-2026-11\.jpg|spc-.*\.(webp|png|svg|ttf|txt))$/.test(name))) {
     fs.copyFileSync(path.join(root, 'assets', asset), path.join(preview, 'assets', asset));
   }
   console.log(`${previewFiles.length} preview pages synchronized with the Shopify sections.`);

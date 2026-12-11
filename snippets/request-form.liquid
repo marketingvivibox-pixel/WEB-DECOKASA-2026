@@ -6,6 +6,11 @@
   @param {number} [coverage_m2] - Fallback coverage per box; native variant and product values take priority.
   @param {boolean} [all_variants] - Offer every native finish in the advertising landing.
 {% enddoc %}
+{% unless settings.delivery_map == false %}
+  {{ 'delivery.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'delivery-core.js' | asset_url }}" defer></script>
+  <script src="{{ 'delivery.js' | asset_url }}" defer></script>
+{% endunless %}
 <div class="form-box request-form-box" id="solicitud">
   <h2 id="RequestTitle-{{ section_id }}">Solicita tu compra</h2>
   <p class="request-intro">Completa los pasos para preparar tu solicitud.</p>
@@ -50,12 +55,61 @@
       <div class="request-step" data-request-step hidden>
         <h3 tabindex="-1" data-request-step-heading>Entrega y confirmación</h3>
         <p>Cuéntanos dónde recibirías tu pedido.</p>
-        <label>Departamento<input name="department" autocomplete="address-level1" maxlength="100" required></label>
-        <label>Provincia<input name="province" autocomplete="address-level2" maxlength="100" required></label>
-        <label>Distrito<input name="district" autocomplete="address-level3" maxlength="100" required></label>
-        <label>Dirección: calle, avenida o jirón y número<input name="street_address" autocomplete="address-line1" maxlength="180" required></label>
-        <label>Interior, piso, lote o urbanización (opcional)<input name="address_details" autocomplete="address-line2" maxlength="180"></label>
-        <label>Referencia para la entrega (opcional)<input name="address_reference" maxlength="180"></label>
+        {% unless settings.delivery_map == false %}
+          <div class="dk-delivery" data-dk-delivery data-service="{{ settings.delivery_service_url | escape }}"
+            data-tariffs="{{ settings.delivery_rates | escape }}"
+            data-lima-one="{{ 'delivery-lima-1.json' | asset_url | escape }}"
+            data-lima-two="{{ 'delivery-lima-2.json' | asset_url | escape }}"
+            data-lima-three="{{ 'delivery-lima-3.json' | asset_url | escape }}"
+            data-map-js="{{ 'delivery-leaflet.js' | asset_url | escape }}" data-map-css="{{ 'delivery-leaflet.css' | asset_url | escape }}">
+            <label>Zona de entrega
+              <select data-region>
+                <option value="local">Lima Metropolitana y Callao</option>
+                <option value="other">Otra provincia · cotizar con un asesor</option>
+                <option value="assisted">Ingresar dirección sin mapa · cotización pendiente</option>
+              </select>
+            </label>
+            <div data-delivery-panel>
+              <div data-stop-tabs role="group" aria-label="Destinos del pedido"></div>
+              <div class="dk-info">
+                <strong data-stop-title>Entrega 1</strong>
+                <button type="button" data-stop-remove hidden>Quitar destino</button>
+              </div>
+              <label>Acercar el mapa a un distrito
+                <select data-district-search><option value="">Todos los distritos</option></select>
+              </label>
+              <p>Marca la entrada del domicilio o mueve el pin. Verifica la calle y el número antes de continuar.</p>
+              <div data-delivery-map role="region" aria-label="Mapa de entrega de Lima y Callao" tabindex="0"></div>
+              <button type="button" data-map-center>Usar el centro del mapa</button>
+              <p data-map-warning role="status" hidden></p>
+              <p data-quote role="status">Cargando el mapa y las tarifas…</p>
+              <button type="button" data-retry hidden>Volver a intentar</button>
+            </div>
+          </div>
+        {% endunless %}
+        <div data-delivery-address>
+          <label>Departamento<input name="department" autocomplete="address-level1" maxlength="100" required></label>
+          <label>Provincia<input name="province" autocomplete="address-level2" maxlength="100" required></label>
+          <label>Distrito<input name="district" autocomplete="address-level3" maxlength="100" required></label>
+          <label>Dirección: calle, avenida o jirón y número<input name="street_address" autocomplete="address-line1" maxlength="180" required></label>
+          <label>Interior, piso, lote o urbanización (opcional)<input name="address_details" autocomplete="address-line2" maxlength="180"></label>
+          <label>Referencia para la entrega (opcional)<input name="address_reference" maxlength="180"></label>
+        </div>
+        {% unless settings.delivery_map == false %}
+          <div class="dk-delivery" data-delivery-split>
+            <div data-assignments></div>
+            <button type="button" data-add-stop>+ Agregar otra entrega</button>
+            <div data-confirm-stop hidden>
+              <strong>¿Dividir el pedido entre varias direcciones?</strong>
+              <p>Cada destino tendrá su propio costo de delivery. Distribuye los productos entre las entregas.</p>
+              <button type="button" data-cancel-stop>Cancelar</button>
+              <button type="button" data-accept-stop>Confirmar otra entrega</button>
+            </div>
+            <div data-delivery-total aria-live="polite"></div>
+          </div>
+          <p data-delivery-error role="alert" tabindex="-1" hidden></p>
+          <input type="hidden" name="delivery_plan" disabled>
+        {% endunless %}
         <label>Comentario (opcional)<textarea name="comment" maxlength="1000"></textarea></label>
         <label class="request-consent"><input name="contact_permission" type="checkbox" required><span>Autorizo que un asesor me contacte para atender esta solicitud.</span></label>
       </div>

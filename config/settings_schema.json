@@ -88,5 +88,28 @@
         "default": "Gris Claro = #d4d4d8\nGris oscuro = #4b5563"
       }
     ]
+  },
+  {
+    "name": "Delivery de Lima y Callao",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "delivery_map",
+        "label": "Mostrar el mapa en el paso Entrega",
+        "default": true
+      },
+      {
+        "type": "textarea",
+        "id": "delivery_rates",
+        "label": "Tarifario de distritos y sectores",
+        "info": "Una línea por distrito con el nombre, el signo = y el importe en soles. Usa X para bloquear o 0 para ofrecer delivery gratis. También admite un respaldo JSON del panel. Sin tarifa se cotiza con un asesor."
+      },
+      {
+        "type": "url",
+        "id": "delivery_service_url",
+        "label": "Servicio externo de tarifas (opcional)",
+        "info": "Solo si el servicio de Decokasa está configurado. Usa el origen HTTPS sin rutas ni claves. Tiene prioridad sobre el tarifario del tema."
+      }
+    ]
   }
 ]
