@@ -1,7 +1,9 @@
 {% doc %}
   Herramienta de tarifas para el editor del tema. El visitante solo recibe el mapa de compra.
 {% enddoc %}
-{% if request.design_mode and settings.delivery_service_url == blank %}
+{% if request.design_mode and shop.metafields.decokasa.delivery_rates != blank %}
+  <p style="padding:8px 16px;text-align:center">Para editar las tarifas, abre Apps → Delivery Decokasa.</p>
+{% elsif request.design_mode and settings.delivery_service_url == blank %}
   <div id="DkDeliveryStudio">
     <button type="button" data-edit-rates>Editar mapa de delivery</button>
     <dialog aria-label="Editor de tarifas de delivery">

@@ -1,0 +1,6 @@
+/dist/
+/.firebase/
+/.firebaserc
+/.shopify/
+/shopify.app.toml
+/firebase-debug.log

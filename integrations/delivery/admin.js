@@ -21,10 +21,28 @@ function modal(title,body,ok='',confirm=()=>{},danger=false){
   if(ok)d.querySelector('[data-act=confirm]').onclick=()=>{d.close();confirm()};
   d.showModal();
 }
+const httpRateStore = {
+  async load() {
+    const response = await fetch('/admin/rates', {cache:'no-store'});
+    if (!response.ok) throw Error('No se pudo cargar el tarifario. Vuelve a iniciar sesión.');
+    return response.json();
+  },
+  async save(model, revision) {
+    const result = await fetch('/admin/rates', {
+      method:'PUT',
+      headers:{'Content-Type':'application/json', 'If-Match':'"' + revision + '"'},
+      body:JSON.stringify(model),
+      signal:AbortSignal.timeout(20000)
+    });
+    if (result.status === 412) throw Error('Otra persona guardó cambios. Recarga el panel y revisa la nueva versión antes de editar.');
+    if (!result.ok) throw Error('El servidor rechazó el cambio. Revisa el tarifario y tu acceso.');
+    return (await result.json()).revision;
+  }
+};
+
 async function start(){
-  const response=await fetch('/admin/rates',{cache:'no-store'});
-  if(!response.ok)throw Error('No se pudo cargar el tarifario. Vuelve a iniciar sesión.');
-  const data=await response.json();
+  const store=window.DecokasaShopifyRates || httpRateStore;
+  const data=await store.load();
   const features=data.features;
   const engine=motor(turf,features);
   const {districts,money,nameKey,ordered,quote,pack,validate}=engine;
@@ -49,13 +67,7 @@ async function start(){
       document.querySelector('main').inert=true;
       document.querySelector('header').inert=true;
       $('local').textContent='Guardando…';
-      const result=await fetch('/admin/rates',{
-        method:'PUT',headers:{'Content-Type':'application/json','If-Match':'"'+revision+'"'},
-        body:JSON.stringify(pack(clean)),signal:AbortSignal.timeout(20000)
-      });
-      if(result.status===412)throw Error('Otra persona guardó cambios. Recarga el panel y revisa la nueva versión antes de editar.');
-      if(!result.ok)throw Error('El servidor rechazó el cambio. Revisa el tarifario y tu acceso.');
-      revision=(await result.json()).revision;
+      revision=await store.save(pack(clean),revision);
       state=clean;unsaved=false;say(msg);return true;
     }catch(e){
       say(e instanceof TypeError||e.name==='TimeoutError'?'No se confirmó el guardado. Revisa la conexión y vuelve a abrir el panel.':e.message,true);
