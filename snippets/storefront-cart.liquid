@@ -1,6 +1,6 @@
 {% assign cart_preview = false %}
 {% if routes.cart_url == blank %}{% assign cart_preview = true %}{% endif %}
-<dialog id="InterfaceCart" class="interface-cart" data-interface-cart-dialog data-cart-url="{{ routes.cart_url }}" data-root-url="{{ routes.root_url }}"{% if cart_preview %} data-cart-preview{% endif %}{% if customer %} data-customer-id="{{ customer.id }}"{% endif %} aria-labelledby="InterfaceCartTitle">
+<dialog id="InterfaceCart" class="interface-cart" data-interface-cart-dialog{% if settings.delivery_map != false and shop.metafields.decokasa.checkout_lima_activo.value == true %} data-lima-checkout{% endif %} data-cart-url="{{ routes.cart_url }}" data-root-url="{{ routes.root_url }}"{% if cart_preview %} data-cart-preview{% endif %}{% if customer %} data-customer-id="{{ customer.id }}"{% endif %} aria-labelledby="InterfaceCartTitle">
   <div class="interface-cart-head">
     <h2 id="InterfaceCartTitle">Tu carrito</h2>
     <form method="dialog"><button type="submit" aria-label="Cerrar carrito" autofocus>×</button></form>

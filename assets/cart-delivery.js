@@ -194,6 +194,16 @@
     for (const input of steps[step].querySelectorAll('input:not([type="hidden"]),select')) {
       if (!input.reportValidity()) return;
     }
+    if (step === 0 && form.elements.delivery_area?.value === 'other') {
+      if (state().dataset.savedDelivery) { tell('Quita el plan de Lima guardado para elegir otra provincia.'); return; }
+      const native = view().querySelector('[data-dk-order]');
+      const button = native?.querySelector('[data-dk-checkout]');
+      if (!button) { tell('Revisa el carrito para continuar.'); return; }
+      dialog.close();
+      native.dataset.checkoutRegion = 'other';
+      native.requestSubmit(button);
+      return;
+    }
     if (step < 2) { show(step+1); return; }
     const controller = window.DecokasaDelivery?.mount(form);
     if (!controller) { tell('No se pudo cargar el mapa. Vuelve a abrir el formulario.'); return; }

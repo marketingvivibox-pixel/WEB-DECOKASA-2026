@@ -24,13 +24,15 @@ async function run(browser, width) {
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message); console.error(e.message);});
   page.setDefaultTimeout(6000);
-  let items=[], submissions=0, attributes={};
+  shop.metafields.decokasa.checkout_lima_activo={value:false};
+  shop.metafields.decokasa.contraentrega_lima_activa={value:false};
+  let items=[], submissions=0, attributes={}, paymentRequests=[];
   function getCart(){
     return {items, attributes, item_count:items.reduce((n,i)=>n+i.quantity,0),currency:{iso_code:'PEN'},
       original_total_price:items.reduce((n,i)=>n+i.final_line_price,0),total_price:items.reduce((n,i)=>n+i.final_line_price,0)};
   }
   const render = () => liquid.parseAndRender(section,{cart:getCart(),routes,shop});
-  const drawer=await liquid.renderFile('storefront-cart',{routes});
+  let drawer=await liquid.renderFile('storefront-cart',{routes,shop});
   const detail=await liquid.renderFile('product-landing',{product,routes,section:{id:'product',settings:{show_price:true}}});
   const styles=['decokasa','decokasa-interface','dk-cart'].map(n=>'<link rel="stylesheet" href="/assets/'+n+'.css">').join('');
   const scripts=['decokasa-interface','decokasa'].map(n=>'<script defer src="/assets/'+n+'.js"></script>').join('');
@@ -43,6 +45,13 @@ async function run(browser, width) {
     if (/^\/assets\/delivery-lima-[123]\.json$/.test(p)) return route.fulfill({contentType:'application/json',body:read(p.slice(1))});
     if(p==='/products/silla')return html(layout(detail+'<div data-interface-title="Silla"><a data-interface-card-add data-available="true" data-variant="102" href="/products/silla?variant=102"><span data-card-action-label>Ver</span></a></div>'));
     if(p==='/cart.js')return route.fulfill({json:getCart()});
+    if(p==='/apps/entregas-web/session'){
+      const payload=req.postDataJSON();
+      paymentRequests.push(payload);
+      if(payload.mode==='deposit')return route.fulfill({status:422,json:{message:'El adelanto no está habilitado.'}});
+      return route.fulfill({json:{checkout:url.origin+'/factura-de-prueba',dueNow:payload.plan.totalCentimos,total:payload.plan.totalCentimos}});
+    }
+    if(p==='/factura-de-prueba')return html('<h1 id="invoice">Checkout de prueba</h1>');
     if(p==='/cart/update.js'){
       Object.assign(attributes,req.postDataJSON().attributes);
       return route.fulfill({json:{...getCart(),currency:'PEN'}});
@@ -141,6 +150,28 @@ async function run(browser, width) {
   await page.click('.dk-page [data-dk-checkout]');
   await page.waitForSelector('#intent');
   assert.equal(submissions,1);
+  shop.metafields.decokasa.checkout_lima_activo.value=true;
+  shop.metafields.decokasa.contraentrega_lima_activa.value=true;
+  drawer=await liquid.renderFile('storefront-cart',{routes,shop});
+  await page.goto('https://test.invalid/cart');
+  await page.click('.dk-page [data-dk-checkout]');
+  await local.getByRole('button',{name:'Continuar'}).click();
+  await local.locator('[name=recipient]').fill('Cliente de prueba');
+  await local.locator('[name=contact_phone]').fill('000000000');
+  await local.locator('[name=contact_email]').fill('cliente@example.invalid');
+  await local.getByRole('button',{name:'Continuar'}).click();
+  await page.waitForFunction(()=>document.querySelectorAll('[data-district-search] option').length===51);
+  await local.locator('[data-map-center]').click();
+  await local.locator('[name=street_address]').fill('Dirección ficticia');
+  await local.locator('[name=payment_mode]').selectOption('deposit');
+  await local.getByRole('button',{name:'Continuar al pago'}).click();
+  await local.getByText('El adelanto no está habilitado.').waitFor();
+  assert.equal(paymentRequests.length,1);
+  assert.equal(submissions,1);
+  await local.locator('[name=payment_mode]').selectOption('full');
+  await local.getByRole('button',{name:'Continuar al pago'}).click();
+  await page.waitForSelector('#invoice');
+  assert.deepEqual(paymentRequests.map(p=>p.mode),['deposit','full']);
   assert.deepEqual(errors,[]);
   console.log('Chrome '+width+'px OK: product, card, drawer, stock rejection, cart, Lima map, checkout intent');
   await page.close();

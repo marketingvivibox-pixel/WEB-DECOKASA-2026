@@ -26,6 +26,14 @@
           <h3 tabindex="-1">Revisa tu pedido</h3>
           <ul class="request-form-lines" data-local-lines></ul>
           <p data-local-subtotal></p>
+          {% if shop.metafields.decokasa.checkout_lima_activo.value == true %}
+            <label>¿Dónde recibirás el pedido?
+              <select name="delivery_area">
+                <option value="local">Lima Metropolitana o Callao</option>
+                <option value="other">Otra provincia</option>
+              </select>
+            </label>
+          {% endif %}
         </section>
         <section class="request-step" data-request-step hidden>
           <h3 tabindex="-1">Datos de contacto</h3>
