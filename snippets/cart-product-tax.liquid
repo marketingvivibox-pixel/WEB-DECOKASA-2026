@@ -1,0 +1,24 @@
+{% doc %}
+  Detalle informativo de los productos antes de conocer la dirección fiscal.
+  @param {cart} cart - Carrito actual.
+  @param {string} country_code - País de presentación.
+  @param {boolean} [tax_exempt] - Exención del cliente.
+{% enddoc %}
+{% if cart.taxes_included and cart.currency.iso_code == 'PEN' %}
+  <details class="dk-tax-detail" data-product-tax>
+    <summary>Ver detalle de impuestos</summary>
+    {% if country_code == 'PE' and cart.cart_level_discount_applications == empty and tax_exempt != true %}
+      {% assign estimated_tax = 0 %}
+      {% for item in cart.items %}
+        {% if item.taxable %}
+          {% assign line_tax = item.final_line_price | times: 18 | divided_by: 118.0 | round %}
+          {% assign estimated_tax = estimated_tax | plus: line_tax %}
+        {% endif %}
+      {% endfor %}
+      <p>Productos antes del IGV (estimado) · {{ cart.total_price | minus: estimated_tax | money }}</p>
+      <p>IGV incluido en productos (estimado) · {{ estimated_tax | money }}</p>
+    {% endif %}
+    <p>Productos con impuestos incluidos · {{ cart.total_price | money }}</p>
+    <small>El pago muestra los impuestos definitivos según tu destino y descuentos.</small>
+  </details>
+{% endif %}

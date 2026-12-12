@@ -403,7 +403,7 @@
         if (document.querySelector('.dk-page [data-delivery-open]')) {
           if (cartDialog().open) cartDialog().close();
           document.querySelector('.dk-page [data-delivery-open]').click();
-          cartFeedback('Revisa el plan de entrega guardado antes del pago.');
+          cartFeedback('Elige dónde recibirás tu compra.');
         } else location.assign(url);
         return;
       }

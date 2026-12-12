@@ -28,10 +28,10 @@ async function run(browser, width) {
   shop.metafields.decokasa.contraentrega_lima_activa={value:false};
   let items=[], submissions=0, attributes={}, paymentRequests=[];
   function getCart(){
-    return {items, attributes, item_count:items.reduce((n,i)=>n+i.quantity,0),currency:{iso_code:'PEN'},
+    return {items, attributes, taxes_included:true,cart_level_discount_applications:[],item_count:items.reduce((n,i)=>n+i.quantity,0),currency:{iso_code:'PEN'},
       original_total_price:items.reduce((n,i)=>n+i.final_line_price,0),total_price:items.reduce((n,i)=>n+i.final_line_price,0)};
   }
-  const render = () => liquid.parseAndRender(section,{cart:getCart(),routes,shop});
+  const render = () => liquid.parseAndRender(section,{cart:getCart(),routes,shop,localization:{country:{iso_code:'PE'}}});
   let drawer=await liquid.renderFile('storefront-cart',{routes,shop});
   const detail=await liquid.renderFile('product-landing',{product,routes,section:{id:'product',settings:{show_price:true}}});
   const styles=['decokasa','decokasa-interface','dk-cart'].map(n=>'<link rel="stylesheet" href="/assets/'+n+'.css">').join('');
@@ -61,7 +61,7 @@ async function run(browser, width) {
         const v=product.variants.find(v=>v.id===id);
         const i=items.find(x=>x.variant_id===id);
         if(i){i.quantity+=quantity; i.final_line_price=i.quantity*i.final_price;}
-        else items.push({variant_id:id,variant:v,sku:v.sku,product,key:id+':one',quantity,original_price:v.price,
+        else items.push({variant_id:id,variant:v,sku:v.sku,product,key:id+':one',quantity,taxable:true,original_price:v.price,
           final_line_price:v.price*quantity,final_price:v.price,url:product.url,url_to_remove:'/cart/change?id='+id});
       }
       return route.fulfill({json:{items}});
@@ -122,6 +122,7 @@ async function run(browser, width) {
   await local.locator('[name="street_address"]').fill('Dirección ficticia 1');
   await local.getByRole('button',{name:'Guardar entrega en el carrito'}).click();
   await page.waitForFunction(()=>document.querySelector('[data-local-status]').textContent.includes('Entrega guardada'));
+  assert.match(await local.locator('[data-coordinate]').getAttribute('href'),/^https:\/\/wa\.me\//);
   const plan=JSON.parse(attributes['Distribución de entrega Lima']);
   assert.equal(plan.entregas.length,1);
   assert.equal(plan.productos.length,2);
@@ -147,7 +148,16 @@ async function run(browser, width) {
   assert.equal(items.length,1);
   assert.equal(items[0].variant_id,102);
   assert.equal(await page.locator('[data-local-order]').evaluate(el=>el.decokasaRequestItems().length),1);
-  await page.click('.dk-page [data-dk-checkout]');
+  await page.click('.dk-page .dk-province-link');
+  assert.equal(await local.locator('[name=delivery_area]').inputValue(),'other');
+  await local.getByText('Pagas el 100 % de los productos antes del despacho.').waitFor();
+  assert.match(await local.locator('[data-province-due]').innerText(),/Pagas hoy por los productos/);
+  await local.locator('[data-tax-copy]').first().getByText('Ver detalle de impuestos').click();
+  assert.match(await local.locator('[data-tax-copy]').first().innerText(),/IGV incluido en productos/);
+  assert.equal(await local.locator('[name=payment_mode]:visible').count(),0);
+  const actualGross = items.reduce((sum,item)=>sum+item.final_line_price,0);
+  assert.match(await local.locator('[data-tax-copy]').first().innerText(),new RegExp((Math.round(actualGross*18/118)/100).toFixed(2).replace('.', '\\.')));
+  await local.getByRole('button',{name:'Continuar al pago total'}).click();
   await page.waitForSelector('#intent');
   assert.equal(submissions,1);
   shop.metafields.decokasa.checkout_lima_activo.value=true;
@@ -172,6 +182,18 @@ async function run(browser, width) {
   await local.getByRole('button',{name:'Continuar al pago'}).click();
   await page.waitForSelector('#invoice');
   assert.deepEqual(paymentRequests.map(p=>p.mode),['deposit','full']);
+  const initialBases = rates.bases;
+  rates.bases = Object.fromEntries(Object.keys(initialBases).map(id=>[id,{status:'blocked',cents:null}]));
+  try {
+    await page.goto('https://test.invalid/cart#envio-lima');
+    await local.getByRole('button',{name:'Continuar',exact:true}).click();
+    await local.getByRole('button',{name:'Continuar',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelectorAll('[data-district-search] option').length===51);
+    await local.locator('[data-map-center]').click();
+    await local.getByRole('link',{name:'Coordinar el envío por agencia'}).waitFor();
+    assert.match(await local.locator('[data-agency-fallback]').innerText(),/100 % de los productos/);
+    assert.equal(paymentRequests.length,2);
+  } finally { rates.bases = initialBases; }
   assert.deepEqual(errors,[]);
   console.log('Chrome '+width+'px OK: product, card, drawer, stock rejection, cart, Lima map, checkout intent');
   await page.close();

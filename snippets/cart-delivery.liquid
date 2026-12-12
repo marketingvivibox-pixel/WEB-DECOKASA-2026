@@ -8,11 +8,11 @@
 <script src="{{ 'delivery.js' | asset_url }}" defer></script>
 <script src="{{ 'cart-delivery.js' | asset_url }}" defer></script>
 <div id="envio-lima" data-cart-delivery{% if cart.item_count == 0 %} hidden{% endif %}>
-  <button type="button" class="dk-link" data-delivery-open>Preparar entrega en Lima y Callao</button>
+  <button type="button" class="dk-link" data-delivery-open>Elegir destino y revisar el pago</button>
   <dialog class="request-dialog" aria-labelledby="CartDeliveryTitle">
     <div class="request-form-box">
       <button type="button" class="request-close" aria-label="Cerrar" data-delivery-close>×</button>
-      <h2 id="CartDeliveryTitle">Tu compra en Lima y Callao</h2>
+      <h2 id="CartDeliveryTitle">Tu compra</h2>
       <div class="request-progress">
         <ol class="request-progress-list" aria-label="Pasos de compra">
           <li aria-current="step"><span>1</span>Pedido</li>
@@ -26,14 +26,18 @@
           <h3 tabindex="-1">Revisa tu pedido</h3>
           <ul class="request-form-lines" data-local-lines></ul>
           <p data-local-subtotal></p>
-          {% if shop.metafields.decokasa.checkout_lima_activo.value == true %}
-            <label>¿Dónde recibirás el pedido?
-              <select name="delivery_area">
-                <option value="local">Lima Metropolitana o Callao</option>
-                <option value="other">Otra provincia</option>
-              </select>
-            </label>
-          {% endif %}
+          <div data-tax-copy></div>
+          <label>¿Dónde recibirás el pedido?
+            <select name="delivery_area" required>
+              <option value="local">Lima Metropolitana o Callao</option>
+              <option value="other">Provincia (incluye Lima fuera de Lima Metropolitana)</option>
+            </select>
+          </label>
+          <div data-province-summary hidden>
+            <p>Pagas el 100 % de los productos antes del despacho.</p>
+            <p>Flete por pagar a la agencia. Se coordina por separado y queda fuera del pago web.</p>
+            <p><strong data-province-due></strong></p>
+          </div>
         </section>
         <section class="request-step" data-request-step hidden>
           <h3 tabindex="-1">Datos de contacto</h3>
@@ -66,6 +70,11 @@
               <button type="button" data-map-center>Usar el centro del mapa</button>
               <p data-map-warning role="status" hidden></p>
               <p data-quote role="status">Cargando el mapa y las tarifas…</p>
+              <div data-agency-fallback hidden>
+                <p>En Perú también enviamos por agencia. Para esta modalidad pagas el 100 % de los productos antes del despacho y el flete directamente a la agencia.</p>
+                <p data-agency-products></p>
+                <a class="dk-link" data-agency-contact href="https://wa.me/51914158674" target="_blank" rel="noopener noreferrer">Coordinar el envío por agencia</a>
+              </div>
               <button type="button" data-retry hidden>Volver a intentar</button>
             </div>
           </div>
@@ -87,6 +96,7 @@
             </div>
             <div data-delivery-total aria-live="polite"></div>
           </div>
+          <div data-tax-copy></div>
           <p data-delivery-error role="alert" tabindex="-1" hidden></p>
           <input type="hidden" name="delivery_plan" disabled>
 
@@ -101,7 +111,7 @@
               </select>
             </label>
           {% else %}
-            <p>Guarda los destinos en tu carrito. El pago del adelanto en línea está pendiente de habilitación.</p>
+            <p>Guarda tu entrega y coordina el pago con un asesor.</p>
           {% endif %}
         </section>
         <div class="request-actions">
@@ -109,6 +119,7 @@
           <button type="submit" class="request-next" data-enable-form>Continuar</button>
         </div>
         <p class="request-status" data-local-status role="status" hidden></p>
+        <a class="dk-link" data-coordinate hidden target="_blank" rel="noopener noreferrer">Coordinar esta entrega por WhatsApp</a>
       </form>
     </div>
   </dialog>

@@ -127,6 +127,22 @@
       }
       if (!snapshot) return;
       quote.classList.toggle('dk-warning',Boolean(rate && rate.status!=='enabled' && rate.status!=='pending'));
+      const agency = find('[data-agency-fallback]');
+      if (agency) {
+        agency.hidden = !rate || !['blocked','outside'].includes(rate.status);
+        if (!agency.hidden) {
+          const {subtotal} = form.decokasaCartPricing();
+          const products = subtotal === null ? 'Productos por confirmar' : 'Productos a pagar antes del despacho · ' + money(subtotal);
+          find('[data-agency-products]').textContent = products;
+          const contact = find('[data-agency-contact]');
+          const url = new URL(contact.href);
+          const lines = items.map(item => item.quantity + ' × ' + item.title);
+          url.searchParams.set('text',['Hola, quiero coordinar un envío por agencia para mi compra web.',...lines,products].join('\n'));
+          contact.href = url.href;
+          quote.textContent = 'Este punto está fuera de la cobertura de reparto a domicilio.';
+          return;
+        }
+      }
       quote.textContent=!rate ? 'Falta marcar la ubicación.' : warnings[rate.status] ||
         rate.district+' · Delivery '+money(rate.cents);
     }

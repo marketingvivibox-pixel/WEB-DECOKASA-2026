@@ -50,9 +50,27 @@
     return {subtotal:cart.dataset.currency === 'PEN' && cart.querySelector('[data-dk-checkout]') ? Number(cart.dataset.total) : null,
       smallOrderEligible:lines.length > 0 && lines.every(row => [...state().querySelectorAll('[data-home-deposit="true"]')].some(item => item.dataset.itemKey === row.dataset.key))};
   };
+  const provinceSummary = form.querySelector('[data-province-summary]');
+  const coordination = form.querySelector('[data-coordinate]');
+  function updateDestination() {
+    const province = form.elements.delivery_area.value === 'other';
+    provinceSummary.hidden = !province;
+    if (step !== 0) return;
+    const subtotal = form.decokasaCartPricing().subtotal;
+    form.querySelector('[data-province-due]').textContent = subtotal === null ? '' : 'Pagas hoy por los productos · ' + money(subtotal);
+    next.textContent = province ? 'Continuar al pago total' : 'Continuar';
+  }
+  form.elements.delivery_area.addEventListener('change',updateDestination);
+  form.addEventListener('input',() => { coordination.hidden = true; });
+  form.addEventListener('click',event => { if (step === 2 && event.target.closest('button,[data-delivery-map]')) coordination.hidden = true; });
   function show(index) {
     step = index;
     tell('');
+    coordination.hidden = true;
+    const tax = view().querySelector('[data-product-tax]');
+    for (const target of form.querySelectorAll('[data-tax-copy]')) {
+      target.replaceChildren(...(tax ? [tax.cloneNode(true)] : []));
+    }
     steps.forEach((element,i) => {
       element.hidden = i !== step;
       if (i === step) progress[i].setAttribute('aria-current','step');
@@ -73,6 +91,7 @@
       form.querySelector('[data-local-subtotal]').textContent = pricing.subtotal === null ?
         'Revisa los artículos con un asesor.' : 'Subtotal ' + money(pricing.subtotal);
     }
+    updateDestination();
     if (step === 2) {
       const controller = window.DecokasaDelivery?.mount(form);
       controller?.enter();
@@ -91,16 +110,24 @@
     dialog.showModal();
     show(0);
   }
+  function openFor(area) {
+    form.elements.delivery_area.value = area;
+    open();
+    updateDestination();
+  }
   host.querySelector('[data-delivery-open]').addEventListener('click',open);
   dialog.querySelector('[data-delivery-close]').onclick = () => dialog.close();
   document.addEventListener('click',event => {
-    const link = event.target.closest('.dk-page .dk-map-link');
+    const link = event.target.closest('.dk-page .dk-map-link, .dk-page .dk-province-link');
     if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
-      open();
+      openFor(link.classList.contains('dk-province-link') ? 'other' : 'local');
     }
   });
-  function reveal() { if (location.hash === '#envio-lima') open(); }
+  function reveal() {
+    if (location.hash === '#envio-lima') openFor('local');
+    if (location.hash === '#envio-provincia') openFor('other');
+  }
   window.addEventListener('hashchange',reveal);
   document.addEventListener('decokasa:cart-updated',() => {
     host.hidden = !Number(view()?.dataset.count);
@@ -194,7 +221,7 @@
     for (const input of steps[step].querySelectorAll('input:not([type="hidden"]),select')) {
       if (!input.reportValidity()) return;
     }
-    if (step === 0 && form.elements.delivery_area?.value === 'other') {
+    if (step === 0 && form.elements.delivery_area.value === 'other') {
       if (state().dataset.savedDelivery) { tell('Quita el plan de Lima guardado para elegir otra provincia.'); return; }
       const native = view().querySelector('[data-dk-order]');
       const button = native?.querySelector('[data-dk-checkout]');
@@ -216,7 +243,17 @@
     form.inert = true;
     try {
       const {plan,cart}=await savePlan(receipt);
-      if(form.dataset.checkoutEndpoint) await checkout(plan,cart,mode);
+      if (form.dataset.checkoutEndpoint) {
+        await checkout(plan,cart,mode);
+      } else {
+        const lines = receipt.items.map(item => item.quantity + ' × ' + item.title);
+        const amounts = ['Productos ' + money(receipt.products), 'Delivery ' + money(receipt.delivery), 'Total ' + money(receipt.total)];
+        if (receipt.advance !== null) amounts.push('Adelanto para contraentrega ' + money(receipt.advance), 'Saldo ' + money(receipt.balance));
+        const advisor = new URL(view().querySelector('.dk-assist').href);
+        advisor.searchParams.set('text',['Hola, quiero coordinar mi compra web.',...lines,...amounts].join('\n'));
+        coordination.href = advisor.href;
+        coordination.hidden = false;
+      }
     } catch (error) { tell(error.message); }
     finally { saving = false; form.inert = false; }
   });
