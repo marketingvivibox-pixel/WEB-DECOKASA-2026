@@ -113,14 +113,36 @@
             </div>
             <div data-delivery-total aria-live="polite"></div>
           </div>
-          <div data-tax-copy></div>
+          <section class="dk-order-summary" data-order-summary aria-label="Resumen de compra" aria-live="polite" hidden>
+            <h4>Resumen de compra</h4>
+            <p data-summary-destination></p>
+            <dl>
+              <div><dt>Productos</dt><dd data-summary-products></dd></div>
+              <div data-summary-delivery-row><dt>Delivery</dt><dd data-summary-delivery></dd></div>
+              <div class="dk-order-grand-total"><dt>Total con delivery</dt><dd data-summary-total></dd></div>
+            </dl>
+          </section>
+          <div data-tax-copy data-delivery-tax></div>
           <p data-delivery-error role="alert" tabindex="-1" hidden></p>
           <input type="hidden" name="delivery_plan" disabled>
 
           <fieldset data-payment-choices hidden disabled>
             <legend>¿Cómo quieres pagar?</legend>
-            <label><input type="radio" name="payment_mode" value="full" required> Pago total <strong data-full-amount></strong></label>
-            <label data-deposit-choice><input type="radio" name="payment_mode" value="deposit" required> <span data-deposit-label>Contraentrega con adelanto</span> <strong data-deposit-amount></strong></label>
+            <label class="dk-payment-card">
+              <input type="radio" name="payment_mode" value="full" required>
+              <span class="dk-payment-body">
+                <span class="dk-payment-title">Pago total</span>
+                <span class="dk-payment-row"><span>Pagas ahora</span><strong data-full-amount></strong></span>
+              </span>
+            </label>
+            <label class="dk-payment-card" data-deposit-choice>
+              <input type="radio" name="payment_mode" value="deposit" required>
+              <span class="dk-payment-body">
+                <span class="dk-payment-title" data-deposit-label>Contraentrega con adelanto</span>
+                <span class="dk-payment-row"><span>Adelanto de delivery</span><strong data-deposit-amount></strong></span>
+                <span class="dk-payment-row"><span>Al recibir</span><strong data-balance-amount></strong></span>
+              </span>
+            </label>
             <p data-payment-note role="status"></p>
           </fieldset>
         </section>

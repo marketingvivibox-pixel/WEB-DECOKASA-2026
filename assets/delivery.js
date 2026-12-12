@@ -250,7 +250,7 @@
           }
         } catch (e) { labels.push(e.message); }
       }
-      total.textContent=labels.join('\n');
+      total.textContent=paymentQuote ? '' : labels.join('\n');
       form.decokasaShowQuote?.(paymentQuote);
     }
     function pin(point) {
@@ -298,7 +298,7 @@
           updateGeo();totals();
         }
         outline=L.geoJSON(area,{interactive:false,weight:2,color:'#225eb2',fillOpacity:0.05}).addTo(map);
-        map.fitBounds(outline.getBounds(),{padding:[12,12],maxZoom:15});
+        map.fitBounds(outline.getBounds(),{padding:[12,12],maxZoom:15,animate:false});
       };
       if (typeof ResizeObserver!=='undefined') {
         const observer=new ResizeObserver(()=>map.invalidateSize({pan:false}));
