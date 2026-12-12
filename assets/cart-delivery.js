@@ -29,6 +29,7 @@
       form.elements.recipient.value = saved.contacto.nombre;
       form.elements.contact_phone.value = saved.contacto.telefono;
       if (form.elements.contact_email) form.elements.contact_email.value = saved.contacto.email || '';
+      if (['full','deposit'].includes(saved.modalidadPago)) form.elements.payment_mode.value = saved.modalidadPago;
       restoreStops = saved.entregas.map(s => ({point:s.punto,quantities:s.cantidades,
         address:{street_address:s.direccion,address_reference:s.referencia}}));
     } catch { restoreStops = null; }
@@ -52,9 +53,39 @@
   };
   const provinceSummary = form.querySelector('[data-province-summary]');
   const coordination = form.querySelector('[data-coordinate]');
+  const choices = form.querySelector('[data-payment-choices]');
+  const deposit = choices.querySelector('[value="deposit"]');
+  const note = choices.querySelector('[data-payment-note]');
+  const canChargeDeposit = () => Boolean(form.dataset.depositEndpoint || (form.dataset.checkoutEndpoint && form.hasAttribute('data-native-deposit')));
+  function updatePayment() {
+    const mode = form.elements.payment_mode.value;
+    if (step !== 2) return;
+    next.disabled = false;
+    if (mode === 'deposit') {
+      next.disabled = !canChargeDeposit();
+      next.textContent = form.dataset.depositEndpoint ? 'Probar el adelanto con Culqi' : 'Pagar solo el adelanto';
+      note.textContent = canChargeDeposit() ? '' : 'El cobro del adelanto en la web está pendiente de habilitación.';
+    } else {
+      next.textContent = form.dataset.checkoutEndpoint ? 'Continuar al pago' : 'Guardar entrega en el carrito';
+      note.textContent = mode === 'full' && !form.dataset.checkoutEndpoint ? 'Puedes guardar esta entrega para coordinar el pago total con un asesor.' : '';
+    }
+  }
+  form.decokasaShowQuote = quote => {
+    choices.hidden = choices.disabled = !quote;
+    const eligible = Number.isSafeInteger(quote?.advance) && quote.advance > 0;
+    deposit.disabled = !eligible;
+    choices.querySelector('[data-deposit-choice]').hidden = !eligible;
+    if (!quote || !eligible && deposit.checked) choices.querySelectorAll('input').forEach(input => { input.checked = false; });
+    choices.querySelector('[data-full-amount]').textContent = quote ? money(quote.total) + ' con delivery incluido' : '';
+    choices.querySelector('[data-deposit-amount]').textContent = eligible ?
+      'Pagas ahora ' + money(quote.advance) + ' · Al recibir ' + money(quote.balance) : '';
+    updatePayment();
+  };
+  choices.addEventListener('change',updatePayment);
   function updateDestination() {
     const province = form.elements.delivery_area.value === 'other';
     provinceSummary.hidden = !province;
+    form.querySelector('[data-local-hint]').hidden = province;
     if (step !== 0) return;
     const subtotal = form.decokasaCartPricing().subtotal;
     form.querySelector('[data-province-due]').textContent = subtotal === null ? '' : 'Pagas hoy por los productos · ' + money(subtotal);
@@ -78,6 +109,7 @@
       progress[i].classList.toggle('is-complete', i < step);
     });
     back.hidden = step === 0;
+    next.disabled = false;
     next.textContent = step === 2 ? (form.dataset.checkoutEndpoint ? 'Continuar al pago' : 'Guardar entrega en el carrito') : 'Continuar';
     if (step === 0) {
       const lines = form.querySelector('[data-local-lines]');
@@ -100,6 +132,7 @@
         restoreStops = null;
       }
     }
+    if (step === 2) updatePayment();
     steps[step].querySelector('h3').focus();
   }
   function open() {
@@ -154,7 +187,7 @@
     finally { saving = false; clear.disabled = false; }
   };
   back.onclick = () => { if (!saving) show(step-1); };
-  async function savePlan(receipt) {
+  async function savePlan(receipt, mode) {
     const original = view();
     const before = fingerprint(original);
     const url = new URL(form.dataset.cartUrl,location.origin);
@@ -172,7 +205,7 @@
       throw Error('El carrito o las tarifas cambiaron. Actualiza la página y revisa los importes.');
     }
     const contact = {nombre:form.elements.recipient.value.trim(),telefono:form.elements.contact_phone.value.trim(),email:form.elements.contact_email?.value.trim() || ''};
-    const plan = {version:1, revision:receipt.revision, contacto:contact,
+    const plan = {version:1, revision:receipt.revision, contacto:contact, modalidadPago:mode,
       productos:receipt.items.map(i => ({linea:i.key, sku:i.sku, cantidad:i.quantity})),
       entregas:receipt.stops.map(s => ({punto:s.point, distrito:s.district, direccion:s.address.street_address,
         referencia:s.address.address_reference, cantidades:s.quantities, tarifaCentimos:s.cents})),
@@ -238,17 +271,23 @@
     const receipt = JSON.parse(form.elements.delivery_plan.value);
     if (receipt.assisted || receipt.total === null) { tell('La tarifa de este pedido requiere confirmación de un asesor.'); return; }
     const mode=form.elements.payment_mode?.value;
+    if (!['full','deposit'].includes(mode)) { tell('Elige cómo quieres pagar.'); return; }
+    if (mode==='deposit' && !canChargeDeposit()) { updatePayment(); return; }
     if (mode==='deposit' && receipt.advance===null) { tell('Esta compra requiere coordinación para contraentrega.'); return; }
     saving = true;
     form.inert = true;
     try {
-      const {plan,cart}=await savePlan(receipt);
-      if (form.dataset.checkoutEndpoint) {
+      const {plan,cart}=await savePlan(receipt,mode);
+      if (mode === 'deposit' && form.dataset.depositEndpoint) {
+        if (cart.items.some(item=>item.selling_plan_allocation || Object.keys(item.properties || {}).length)) throw Error('Los productos personalizados requieren revisión.');
+        if (!window.DecokasaCulqiTest) throw Error('No se pudo cargar el pago de prueba. Actualiza la página.');
+        await window.DecokasaCulqiTest.open(form, plan, cart);
+      } else if (form.dataset.checkoutEndpoint) {
         await checkout(plan,cart,mode);
       } else {
         const lines = receipt.items.map(item => item.quantity + ' × ' + item.title);
         const amounts = ['Productos ' + money(receipt.products), 'Delivery ' + money(receipt.delivery), 'Total ' + money(receipt.total)];
-        if (receipt.advance !== null) amounts.push('Adelanto para contraentrega ' + money(receipt.advance), 'Saldo ' + money(receipt.balance));
+        amounts.push('Modalidad elegida · Pago total');
         const advisor = new URL(view().querySelector('.dk-assist').href);
         advisor.searchParams.set('text',['Hola, quiero coordinar mi compra web.',...lines,...amounts].join('\n'));
         coordination.href = advisor.href;

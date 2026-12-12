@@ -152,7 +152,8 @@
       return {...result,...core.amounts(subtotal,result.delivery,smallOrderEligible)};
     }
     function totals() {
-      if (!snapshot || manual()) {total.textContent='';return;}
+      if (!snapshot || manual()) {total.textContent='';form.decokasaShowQuote?.(null);return;}
+      let paymentQuote = null;
       const rates=stops.map(s=>s.point && core.quote(snapshot,s.point));
       const labels=rates.map((r,i)=>'Entrega '+(i+1)+' · '+(r?.district || 'Ubicación pendiente')+' · '+
         (r?.status==='enabled' ? money(r.cents) : 'Sin cotización'));
@@ -162,13 +163,15 @@
           const result=cartAmounts(core.calculate(snapshot,items,stops));
           labels.push('Delivery total '+money(result.delivery));
           labels.push(result.total===null ? 'Productos por confirmar' : 'Total con delivery '+money(result.total));
-          if (form.decokasaCartPricing && result.total !== null) {
+          if (form.decokasaShowQuote && result.total !== null) paymentQuote = result;
+          else if (form.decokasaCartPricing && result.total !== null) {
             if (result.advance === null) labels.push('Contraentrega por coordinar con un asesor.');
             else labels.push('Adelanto para contraentrega '+money(result.advance), 'Saldo al recibir '+money(result.balance));
           }
         } catch (e) { labels.push(e.message); }
       }
       total.textContent=labels.join('\n');
+      form.decokasaShowQuote?.(paymentQuote);
     }
     function pin(point) {
       invalidate();
@@ -231,7 +234,9 @@
         }
         updateGeo();totals();
       } catch {
-        snapshot=null;total.textContent='';
+        snapshot=null;totals();
+        const agency=find('[data-agency-fallback]');
+        if (agency) agency.hidden=true;
         quote.textContent='No se pudo cargar el mapa o la tarifa. Reintenta o consulta el envío con un asesor.';
         retry.hidden=false;
       } finally {loading=false;}

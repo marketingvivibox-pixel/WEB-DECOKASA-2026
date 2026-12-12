@@ -26,7 +26,8 @@ async function run(browser, width) {
   page.setDefaultTimeout(6000);
   shop.metafields.decokasa.checkout_lima_activo={value:false};
   shop.metafields.decokasa.contraentrega_lima_activa={value:false};
-  let items=[], submissions=0, attributes={}, paymentRequests=[];
+  shop.metafields.decokasa.contraentrega_culqi_test={value:false};
+  let items=[], submissions=0, attributes={}, paymentRequests=[], sandboxRequests=[];
   function getCart(){
     return {items, attributes, taxes_included:true,cart_level_discount_applications:[],item_count:items.reduce((n,i)=>n+i.quantity,0),currency:{iso_code:'PEN'},
       original_total_price:items.reduce((n,i)=>n+i.final_line_price,0),total_price:items.reduce((n,i)=>n+i.final_line_price,0)};
@@ -40,11 +41,24 @@ async function run(browser, width) {
   await page.route('**/*',async route=>{
     const req=route.request(), url=new URL(req.url()), p=url.pathname;
     const html=body=>route.fulfill({contentType:'text/html; charset=utf-8',body});
+    if(url.href==='https://js.culqi.com/checkout-js') return route.fulfill({contentType:'text/javascript',body:`
+      window.CulqiCheckout=class {
+        constructor(key,config){this.config=config;}
+        open(){const b=document.createElement('button');b.textContent='Confirmar prueba '+this.config.settings.amount;
+          document.querySelector(this.config.options.container).append(b);
+          b.onclick=()=>{this.token={id:'ype_test_fixture'};this.culqi();};}
+      };`});
     if(url.origin!=='https://test.invalid')return route.abort();
     if(/^\/assets\/[a-z-]+\.(css|js)$/.test(p))return route.fulfill({contentType:p.endsWith('css')?'text/css':'text/javascript',body:read(p.slice(1))});
     if (/^\/assets\/delivery-lima-[123]\.json$/.test(p)) return route.fulfill({contentType:'application/json',body:read(p.slice(1))});
     if(p==='/products/silla')return html(layout(detail+'<div data-interface-title="Silla"><a data-interface-card-add data-available="true" data-variant="102" href="/products/silla?variant=102"><span data-card-action-label>Ver</span></a></div>'));
     if(p==='/cart.js')return route.fulfill({json:getCart()});
+    if(p==='/apps/entregas-web/adelanto'){
+      const data=req.postDataJSON();
+      sandboxRequests.push(data);
+      return route.fulfill({json:{state:data.source?'confirmed':'ready',publicKey:'pk_test_fixture',charge:data.source?'chr_test_fixture':null,
+        dueNow:data.plan.adelantoEstimadoCentimos,total:data.plan.totalCentimos}});
+    }
     if(p==='/apps/entregas-web/session'){
       const payload=req.postDataJSON();
       paymentRequests.push(payload);
@@ -54,7 +68,7 @@ async function run(browser, width) {
     if(p==='/factura-de-prueba')return html('<h1 id="invoice">Checkout de prueba</h1>');
     if(p==='/cart/update.js'){
       Object.assign(attributes,req.postDataJSON().attributes);
-      return route.fulfill({json:{...getCart(),currency:'PEN'}});
+      return route.fulfill({json:{...getCart(),token:'fixture-cart',currency:'PEN'}});
     }
     if(p==='/cart/add.js'){
       for(const {id,quantity} of req.postDataJSON().items){
@@ -106,11 +120,12 @@ async function run(browser, width) {
   await page.waitForSelector('#InterfaceCart [data-cart-feedback]:not([hidden])');
   await page.waitForFunction(()=>document.querySelector('[data-cart-feedback]').textContent.includes('no está disponible'));
   assert.equal(items[0].quantity,2);
-  await page.click('#InterfaceCart .dk-page-link');
+  await page.click('#InterfaceCart [data-dk-checkout]');
   await page.waitForSelector('.dk-page [data-dk-line]');
   await fit('.dk-page');
   await fit('.dk-page .dk-cart');
-  await page.click('.dk-page .dk-map-link');
+  await page.waitForSelector('.request-dialog[open]');
+  assert.equal(submissions,0);
   const local=page.locator('[data-local-order]');
   await local.getByRole('button',{name:'Continuar'}).click();
   await local.locator('[name="recipient"]').fill('Prueba local');
@@ -120,10 +135,16 @@ async function run(browser, width) {
   assert.equal(await local.evaluate(el=>el.decokasaRequestItems().length),2);
   await local.locator('[data-map-center]').click();
   await local.locator('[name="street_address"]').fill('Dirección ficticia 1');
+  await local.getByRole('radio',{name:/Contraentrega con adelanto/}).check();
+  assert.match(await local.locator('[data-deposit-amount]').innerText(),/Pagas ahora S\/ .*Al recibir S\//);
+  assert.equal(await local.getByRole('button',{name:'Pagar solo el adelanto'}).isDisabled(),true);
+  assert.equal(paymentRequests.length,0);
+  await local.getByRole('radio',{name:/Pago total/}).check();
   await local.getByRole('button',{name:'Guardar entrega en el carrito'}).click();
   await page.waitForFunction(()=>document.querySelector('[data-local-status]').textContent.includes('Entrega guardada'));
   assert.match(await local.locator('[data-coordinate]').getAttribute('href'),/^https:\/\/wa\.me\//);
   const plan=JSON.parse(attributes['Distribución de entrega Lima']);
+  assert.equal(plan.modalidadPago,'full');
   assert.equal(plan.entregas.length,1);
   assert.equal(plan.productos.length,2);
   assert.equal(plan.entregas[0].punto.length,2);
@@ -132,7 +153,7 @@ async function run(browser, width) {
   assert.equal(plan.adelantoEstimadoCentimos,Math.max(1500,plan.subtotalCentimos>50000?Math.round(plan.subtotalCentimos/10):1000));
   assert.equal(plan.totalCentimos,plan.adelantoEstimadoCentimos+plan.saldoEstimadoCentimos);
   assert.equal(submissions,0);
-  await page.reload();
+  await page.goto('https://test.invalid/cart');
   await page.click('.dk-page [data-dk-checkout]');
   await page.waitForSelector('.request-dialog[open]');
   await local.getByRole('button',{name:'Continuar'}).click();
@@ -173,12 +194,12 @@ async function run(browser, width) {
   await page.waitForFunction(()=>document.querySelectorAll('[data-district-search] option').length===51);
   await local.locator('[data-map-center]').click();
   await local.locator('[name=street_address]').fill('Dirección ficticia');
-  await local.locator('[name=payment_mode]').selectOption('deposit');
-  await local.getByRole('button',{name:'Continuar al pago'}).click();
+  await local.getByRole('radio',{name:/Contraentrega con adelanto/}).check();
+  await local.getByRole('button',{name:'Pagar solo el adelanto'}).click();
   await local.getByText('El adelanto no está habilitado.').waitFor();
   assert.equal(paymentRequests.length,1);
   assert.equal(submissions,1);
-  await local.locator('[name=payment_mode]').selectOption('full');
+  await local.getByRole('radio',{name:/Pago total/}).check();
   await local.getByRole('button',{name:'Continuar al pago'}).click();
   await page.waitForSelector('#invoice');
   assert.deepEqual(paymentRequests.map(p=>p.mode),['deposit','full']);
@@ -192,8 +213,25 @@ async function run(browser, width) {
     await local.locator('[data-map-center]').click();
     await local.getByRole('link',{name:'Coordinar el envío por agencia'}).waitFor();
     assert.match(await local.locator('[data-agency-fallback]').innerText(),/100 % de los productos/);
+    assert.equal(await local.locator('[data-payment-choices]').isVisible(),false);
     assert.equal(paymentRequests.length,2);
   } finally { rates.bases = initialBases; }
+  shop.metafields.decokasa.contraentrega_culqi_test.value=true;
+  shop.metafields.decokasa.checkout_lima_activo.value=false;
+  shop.metafields.decokasa.contraentrega_lima_activa.value=false;
+  await page.goto('https://test.invalid/cart');
+  await page.click('.dk-page [data-dk-checkout]');
+  await local.getByRole('button',{name:'Continuar',exact:true}).click();
+  await local.getByRole('button',{name:'Continuar',exact:true}).click();
+  await page.waitForSelector('[data-payment-choices]:visible');
+  await local.getByRole('radio',{name:/Contraentrega con adelanto/}).check();
+  await local.getByRole('button',{name:'Probar el adelanto con Culqi'}).click();
+  await page.getByRole('button',{name:/Confirmar prueba/}).click();
+  await page.getByText(/Culqi confirmó el adelanto de prueba/).waitFor();
+  assert.equal(sandboxRequests.length,2);
+  assert.equal(sandboxRequests[0].requestId,sandboxRequests[1].requestId);
+  assert.equal(sandboxRequests[1].source,'ype_test_fixture');
+  assert.equal(submissions,1);
   assert.deepEqual(errors,[]);
   console.log('Chrome '+width+'px OK: product, card, drawer, stock rejection, cart, Lima map, checkout intent');
   await page.close();
