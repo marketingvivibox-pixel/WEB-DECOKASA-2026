@@ -2,8 +2,9 @@
 
 ## Envíos por agencia y detalle del pago · 11/12/2026
 
-El carrito permite revisar los productos con IGV incluido y elegir pago completo de productos para provincia. Los puntos sin reparto propio ofrecen coordinación por agencia. El flete de agencia se paga por separado. El cobro del adelanto local sigue sujeto a verificación de la pasarela.
+El carrito permite revisar los productos con IGV incluido y elegir pago completo de productos para provincia. Los puntos fuera de cobertura ofrecen envío por agencia desde el mapa. El flete de agencia se paga por separado. El cobro del adelanto local sigue sujeto a verificación de la pasarela.
 
+- [x] El punto sin cobertura ofrece el envío del pedido completo por agencia. El carrito consulta la tarifa nativa antes del pago para evitar cobrar un segundo flete.
 - [x] El buscador del formulario filtra los distritos del mapa al escribir y admite nombres sin tildes.
 - [x] Una sola lista para variantes, cantidades y descuentos. Revalidación antes de abrir el checkout nativo y protección frente a envíos repetidos.
 - [x] Se retiró el formulario de solicitud simulada de las fichas y de la calculadora publicitaria SPC. Se conserva la consulta asistida.

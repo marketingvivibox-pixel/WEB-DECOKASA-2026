@@ -207,11 +207,12 @@
           const {subtotal} = form.decokasaCartPricing();
           const products = subtotal === null ? 'Productos por confirmar' : 'Productos a pagar antes del despacho · ' + money(subtotal);
           find('[data-agency-products]').textContent = products;
-          const contact = find('[data-agency-contact]');
-          const url = new URL(contact.href);
-          const lines = items.map(item => item.quantity + ' × ' + item.title);
-          url.searchParams.set('text',['Hola, quiero coordinar un envío por agencia para mi compra web.',...lines,products].join('\n'));
-          contact.href = url.href;
+          const regionPicker=find('[data-agency-region]');
+          const pointId=point.join(',');
+          if (regionPicker.dataset.point !== pointId) {
+            regionPicker.value=rate.province === 'Callao' ? 'PE-CAL' : 'PE-LMA';
+            regionPicker.dataset.point=pointId;
+          }
           quote.textContent = 'Este punto está fuera de la cobertura de reparto a domicilio.';
           return;
         }
@@ -230,6 +231,12 @@
       const rates=stops.map(s=>s.point && core.quote(snapshot,s.point));
       const labels=rates.map((r,i)=>'Entrega '+(i+1)+' · '+(r?.district || 'Ubicación pendiente')+' · '+
         (r?.status==='enabled' ? money(r.cents) : 'Sin cotización'));
+      const activeAgency = form.decokasaCartPricing && ['outside','blocked'].includes(rates[active]?.status);
+      if (activeAgency) {
+        total.textContent='';
+        form.decokasaShowQuote?.(null);
+        return;
+      }
       if (rates.some(r=>r?.status==='pending')) labels.push('Delivery total por cotizar con un asesor.');
       if (rates.every(r=>r?.status==='enabled')) {
         try {
@@ -487,7 +494,16 @@
       stops=destinations.map(s=>({point:[...s.point],quantities:[...s.quantities],address:{...s.address}}));
       select(0);
     }
-    form.decokasaDelivery={enter,beforeSubmit,summary,restore};
+    function agencyReceipt() {
+      if (!snapshot || loading || manual() || !current()?.point || !form.decokasaCartPricing) return null;
+      const point=current().point;
+      const rate=core.quote(snapshot,point);
+      const products=form.decokasaCartPricing().subtotal;
+      if (!Number.isSafeInteger(products) || !['outside','blocked'].includes(rate.status)) return null;
+      return {revision:snapshot.revision,items,products,delivery:0,total:products,advance:null,balance:0,
+        stops:[{point:[...point],district:rate.district || '',address:getAddress(),quantities:items.map(i=>i.quantity),cents:0}]};
+    }
+    form.decokasaDelivery={enter,beforeSubmit,summary,restore,agencyReceipt};
     return form.decokasaDelivery;
   }
   window.DecokasaDelivery={mount,requestItems};

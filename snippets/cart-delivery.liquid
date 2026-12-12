@@ -82,7 +82,15 @@
               <div data-agency-fallback hidden>
                 <p>En Perú también enviamos por agencia. Para esta modalidad pagas el 100 % de los productos antes del despacho y el flete directamente a la agencia.</p>
                 <p data-agency-products></p>
-                <a class="dk-link" data-agency-contact href="https://wa.me/51914158674" target="_blank" rel="noopener noreferrer">Coordinar el envío por agencia</a>
+                <label>Región del destino de la agencia
+                  <select data-agency-region>
+                    <option value="PE-LMA">Lima Metropolitana</option>
+                    <option value="PE-CAL">Callao</option>
+                    <option value="PE-LIM">Lima provincias</option>
+                  </select>
+                </label>
+                <button type="button" class="dk-agency-checkout" data-agency-checkout>Enviar todo el pedido por agencia</button>
+                <p data-agency-status role="status" hidden></p>
               </div>
               <button type="button" data-retry hidden>Volver a intentar</button>
             </div>

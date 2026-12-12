@@ -372,7 +372,8 @@
     if (!form.matches?.('[data-dk-order]')) return;
     event.preventDefault();
     if (pending || navigating || failed || isPreview() || !form.querySelector('[data-dk-checkout]')) return;
-    const selectedOtherRegion = form.dataset.checkoutRegion === 'other';
+    const checkoutRegion = form.dataset.checkoutRegion;
+    const selectedOtherRegion = ['other','agency'].includes(checkoutRegion);
     delete form.dataset.checkoutRegion;
     const view = form.closest('[data-dk-content]');
     const edited = [...view.querySelectorAll('[data-dk-line]')].find(row => row.querySelector('input').value !== row.dataset.qty);
@@ -395,6 +396,17 @@
         return;
       }
       const latestCart = await cartRequest();
+      if (checkoutRegion === 'agency') {
+        const plan = JSON.parse(latestCart.attributes?.['Envío por agencia'] || '{}');
+        if (plan.modalidadPago !== 'agency' || plan.totalCentimos !== latestCart.total_price ||
+            plan.productos?.length !== latestCart.items.length || latestCart.items.some(i=>!plan.productos.some(p=>p.linea===i.key && p.cantidad===i.quantity)))
+          throw Error('agency-cart-changed');
+      } else if (checkoutRegion === 'other' && latestCart.attributes?.['Envío por agencia']) {
+        const url = new URL(cartDialog().dataset.cartUrl.replace(/\/$/,'')+'/update.js',location.origin);
+        const response = await fetch(url,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({attributes:{'Envío por agencia':'','Modalidad de entrega':'Agencia · flete por pagar al recibir'}})});
+        if (!response.ok || (await response.json()).attributes?.['Envío por agencia']) throw Error('agency-cart-changed');
+      }
       if (latestCart.attributes?.['Distribución de entrega Lima'] || (cartDialog().hasAttribute('data-lima-checkout') && !selectedOtherRegion)) {
         navigating = false;
         lockCart();

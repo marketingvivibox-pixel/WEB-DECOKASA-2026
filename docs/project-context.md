@@ -2,7 +2,7 @@
 
 ## Envíos por agencia y detalle del pago · 11/12/2026
 
-El delivery propio usa las tarifas por punto en Lima Metropolitana y Callao. En provincia y en sectores sin reparto propio se ofrece envío por agencia con el 100 % de los productos pagado antes del despacho y el flete por cuenta del cliente. El resumen separa los impuestos ya incluidos en los precios.
+El delivery propio usa las tarifas por punto en Lima Metropolitana y Callao. En provincia y en sectores marcados sin reparto propio se ofrece envío por agencia con el 100 % de los productos pagado antes del despacho y el flete por cuenta del cliente. El resumen separa los impuestos ya incluidos en los precios.
 
 La ficha convencional, el catálogo y la selección de cajas de la landing SPC usan el carrito de Shopify. El panel y la página del carrito muestran la misma sección. Los datos de contacto, la dirección, la tarifa definitiva y el pago corresponden al checkout de Shopify. Abrir el checkout no acredita una venta. El tema no marca pedidos pagados ni dispara eventos de compra.
 
