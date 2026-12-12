@@ -2,19 +2,7 @@
   Estado del carrito para revalidar la distribución local.
 {% enddoc %}
 <div data-local-state hidden data-rate-revision="{{ shop.metafields.decokasa.delivery_rates.value.revision | escape }}"
-  data-saved-delivery="{{ cart.attributes['Distribución de entrega Lima'] | escape }}">
-  {% for item in cart.items %}
-    {% assign home_deposit = item.product.metafields.decokasa.adelanto_hogar.value %}
-    {% if home_deposit == nil %}
-      {% assign home_deposit = false %}
-      {% case item.product.type %}
-        {% when 'Sillas gamer', 'Silla Gerencial', 'Mesa de noche inteligente', 'Artículos del hogar' %}
-          {% assign home_deposit = true %}
-      {% endcase %}
-    {% endif %}
-    <span data-item-key="{{ item.key | escape }}" data-home-deposit="{{ home_deposit }}"></span>
-  {% endfor %}
-</div>
+  data-saved-delivery="{{ cart.attributes['Distribución de entrega Lima'] | escape }}"></div>
 {% schema %}
 {"name":"Datos de entrega","settings":[]}
 {% endschema %}

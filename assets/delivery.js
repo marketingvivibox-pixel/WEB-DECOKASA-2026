@@ -222,8 +222,8 @@
     }
     function cartAmounts(result) {
       if (!form.decokasaCartPricing || result.delivery === null) return result;
-      const {subtotal,smallOrderEligible} = form.decokasaCartPricing();
-      return {...result,...core.amounts(subtotal,result.delivery,smallOrderEligible)};
+      const {subtotal} = form.decokasaCartPricing();
+      return {...result,...core.amounts(subtotal,result.delivery)};
     }
     function totals() {
       if (!snapshot || manual()) {total.textContent='';form.decokasaShowQuote?.(null);return;}

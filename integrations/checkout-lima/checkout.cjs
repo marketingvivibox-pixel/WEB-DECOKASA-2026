@@ -8,13 +8,12 @@ const SHOP = `query DeliveryProducts($ids:[ID!]!){
   shop { plan { shopifyPlus } currencyCode metafield(namespace:"decokasa",key:"delivery_rates"){value} }
   nodes(ids:$ids){ ... on ProductVariant {
     id sku availableForSale inventoryPolicy inventoryQuantity inventoryItem { tracked }
-    product { productType status onlineStoreUrl metafield(namespace:"decokasa",key:"adelanto_hogar"){value} }
+    product { status onlineStoreUrl }
   } }
 }`;
 const CALCULATE = 'mutation DeliveryCalculate($input:DraftOrderInput!){draftOrderCalculate(input:$input){calculatedDraftOrder{'+moneyFields+'} userErrors{message}}}';
 const CREATE = 'mutation DeliveryCreate($input:DraftOrderInput!){draftOrderCreate(input:$input){draftOrder{id status invoiceUrl '+moneyFields+'} userErrors{message}}}';
 const FIND = 'query DeliveryDraft($query:String!){draftOrders(first:2,query:$query){nodes{id status invoiceUrl '+moneyFields+'}}}';
-const homeTypes = new Set(['Sillas gamer','Silla Gerencial','Mesa de noche inteligente','Artículos del hogar']);
 class CheckoutError extends Error {
   constructor(message,status=422) { super(message); this.status=status; }
 }
@@ -57,13 +56,11 @@ async function prepare(query, plan, mode, discountCodes=[]) {
   requireThat(data.shop.currencyCode==='PEN' && data.shop.metafield?.value,'Tarifario de la tienda no disponible.');
   const map=core.themeRates(features ||= rows(),data.shop.metafield.value);
   requireThat(plan.revision===map.revision,'Las tarifas cambiaron. Vuelve a marcar y confirmar la entrega.');
-  let home=true;
   const items=lines.map((line,i)=>{
     const v=data.nodes[i];
     requireThat(v?.id===line.variantId && v.sku && v.sku===plan.productos[i].sku && v.availableForSale &&
       v.product.status==='ACTIVE' && v.product.onlineStoreUrl,'Una variante ya no está disponible en la web.');
     requireThat(!v.inventoryItem.tracked || v.inventoryPolicy!=='DENY' || v.inventoryQuantity>=line.quantity,'Stock insuficiente.');
-    home=home && (v.product.metafield ? v.product.metafield.value==='true' : homeTypes.has(v.product.productType));
     return {title:v.sku,quantity:line.quantity,price_cents:null};
   });
   const stops=plan.entregas.map(s=>{
@@ -85,7 +82,7 @@ async function prepare(query, plan, mode, discountCodes=[]) {
   const full=result((await query(CALCULATE,{input})).draftOrderCalculate,'calculatedDraftOrder');
   const total=cents(full.totalPriceSet.shopMoney);
   requireThat(total>=shipping.delivery && total===plan.totalCentimos && shipping.delivery===plan.deliveryCentimos,'El precio o la tarifa cambió. Actualiza el carrito.');
-  const quote=core.amounts(total-shipping.delivery,shipping.delivery,home);
+  const quote=core.amounts(total-shipping.delivery,shipping.delivery);
   if (mode==='deposit') {
     requireThat(quote.advance!==null && quote.advance===plan.adelantoEstimadoCentimos,'Confirma la condición de contraentrega.');
     if (quote.advance<quote.total) {

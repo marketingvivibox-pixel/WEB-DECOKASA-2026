@@ -157,7 +157,10 @@ async function run(browser, width) {
   await local.locator('[name="street_address"]').fill('Dirección ficticia 1');
   await local.getByRole('radio',{name:/Contraentrega con adelanto/}).check();
   assert.match(await local.locator('[data-deposit-amount]').innerText(),/Pagas ahora S\/ .*Al recibir S\//);
-  assert.equal(await local.getByRole('button',{name:'Pagar solo el adelanto'}).isDisabled(),true);
+  await local.getByRole('button',{name:'Guardar y coordinar la contraentrega'}).click();
+  await local.locator('[data-coordinate]').waitFor();
+  assert.match(decodeURIComponent(await local.locator('[data-coordinate]').getAttribute('href')).replace(/\+/g,' '),/Adelanto de delivery S\/ 15.00/);
+  assert.equal(JSON.parse(attributes['Distribución de entrega Lima']).modalidadPago,'deposit');
   assert.equal(paymentRequests.length,0);
   await local.getByRole('radio',{name:/Pago total/}).check();
   await local.getByRole('button',{name:'Guardar entrega en el carrito'}).click();
@@ -170,8 +173,9 @@ async function run(browser, width) {
   assert.equal(plan.entregas[0].punto.length,2);
   assert.equal(plan.contacto.telefono,'000000000');
   assert.equal(plan.deliveryCentimos,1500);
-  assert.equal(plan.adelantoEstimadoCentimos,Math.max(1500,plan.subtotalCentimos>50000?Math.round(plan.subtotalCentimos/10):1000));
+  assert.equal(plan.adelantoEstimadoCentimos,1500);
   assert.equal(plan.totalCentimos,plan.adelantoEstimadoCentimos+plan.saldoEstimadoCentimos);
+  assert.equal(plan.saldoEstimadoCentimos,plan.subtotalCentimos);
   assert.equal(submissions,0);
   await page.goto('https://test.invalid/cart');
   await page.click('.dk-page [data-dk-checkout]');
