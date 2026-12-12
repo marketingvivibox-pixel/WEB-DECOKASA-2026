@@ -4,6 +4,7 @@
 
 El carrito permite revisar los productos con IGV incluido y elegir pago completo de productos para provincia. Los puntos sin reparto propio ofrecen coordinación por agencia. El flete de agencia se paga por separado. El cobro del adelanto local sigue sujeto a verificación de la pasarela.
 
+- [x] El buscador del formulario filtra los distritos del mapa al escribir y admite nombres sin tildes.
 - [x] Una sola lista para variantes, cantidades y descuentos. Revalidación antes de abrir el checkout nativo y protección frente a envíos repetidos.
 - [x] Se retiró el formulario de solicitud simulada de las fichas y de la calculadora publicitaria SPC. Se conserva la consulta asistida.
 - [x] El botón principal solicita el destino. El mapa calcula el delivery del carrito y muestra el adelanto y saldo de las compras elegibles en Lima.

@@ -69,6 +69,79 @@
       quantity,price_cents:pending ? null : pricing ? pricing.unitPrice(quantity,base,pricing.read(form)) : base}];
   }
 
+  function districtSearch(picker) {
+    const root = picker.closest('[data-district-picker]');
+    const widget = root?.querySelector?.('[data-district-widget]');
+    if (!widget) return;
+    const input = widget.querySelector('input');
+    const list = widget.querySelector('ul');
+    const empty = widget.querySelector('[data-district-empty]');
+    const fold = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    const options = [...picker.options];
+    let active = -1;
+    function close() {
+      list.hidden = empty.hidden = true;
+      input.setAttribute('aria-expanded','false');
+      input.removeAttribute('aria-activedescendant');
+      input.value = picker.value ? picker.selectedOptions[0].text : '';
+      active = -1;
+    }
+    function render(query) {
+      const term = fold(query);
+      const matches = options.filter(option => !term || option.value && fold(option.text).includes(term));
+      list.replaceChildren(...matches.map(option => {
+        const item = document.createElement('li');
+        item.id = list.id + '-' + (option.value || 'all');
+        item.dataset.value = option.value;
+        item.setAttribute('role','option');
+        item.setAttribute('aria-selected',String(option.value === picker.value));
+        item.textContent = option.text;
+        return item;
+      }));
+      list.hidden = false;
+      empty.hidden = matches.length > 0;
+      input.setAttribute('aria-expanded','true');
+      input.removeAttribute('aria-activedescendant');
+      active = -1;
+    }
+    function choose(item) {
+      if (!item) return;
+      picker.value = item.dataset.value;
+      picker.dispatchEvent(new Event('change',{bubbles:true}));
+      close();
+      input.blur();
+    }
+    input.addEventListener('focus',() => { input.select(); render(''); });
+    input.addEventListener('input',() => render(input.value));
+    input.addEventListener('blur',close);
+    input.addEventListener('keydown',event => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape' && !list.hidden) {
+        event.preventDefault(); event.stopPropagation(); close(); return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (!list.hidden) choose(list.children[active] || (list.children.length === 1 ? list.firstElementChild : null));
+        else render(input.value);
+        return;
+      }
+      if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
+      event.preventDefault();
+      if (list.hidden) render('');
+      const items = [...list.children];
+      if (!items.length) return;
+      active = event.key === 'ArrowDown' ? Math.min(active+1,items.length-1) : (active < 0 ? items.length-1 : Math.max(0,active-1));
+      items.forEach((item,i) => item.classList.toggle('is-active',i===active));
+      input.setAttribute('aria-activedescendant',items[active].id);
+      items[active].scrollIntoView({block:'nearest'});
+    });
+    list.addEventListener('mousedown',event => event.preventDefault());
+    list.addEventListener('click',event => choose(event.target.closest('[role="option"]')));
+    root.querySelector('[data-district-native]').hidden = true;
+    widget.hidden = false;
+    return {close,focus:() => input.focus()};
+  }
+
   function mount(form) {
     const find = selector => form.querySelector(selector);
     const container = find('[data-dk-delivery]');
@@ -93,7 +166,7 @@
     const getAddress = () => Object.fromEntries(fields.map(f=>[f.name,f.value.trim()]));
     const setAddress = saved => fields.forEach(f=>{f.value=saved[f.name] || '';});
     const current = () => stops[active];
-    let map, L, marker, outline, snapshot, loading=false, checking=false;
+    let map, L, marker, outline, snapshot, search, loading=false, checking=false;
     let active=0, stops=[], items=[], other={}, signature, receipt, verified;
     function alertUser(message,focus=true) {
       error.textContent=message; error.hidden=false;
@@ -177,7 +250,7 @@
       invalidate();
       current().point=point;
       if (picker.value && outline) {
-        picker.value='';outline.remove();outline=null;
+        picker.value='';search?.close();outline.remove();outline=null;
       }
       const position=[point[1],point[0]];
       if (!marker) {
@@ -206,10 +279,17 @@
       for (const area of [...snapshot.features].sort((a,b)=>a.properties.name.localeCompare(b.properties.name,'es'))) {
         picker.add(new Option(area.properties.name,String(area.properties.id)));
       }
+      search=districtSearch(picker);
       picker.onchange=()=>{
         outline?.remove();outline=null;
         const area=snapshot.features.find(f=>f.properties.id===Number(picker.value));
         if (!area) {map.setView([-12.049,-77.04],11);return;}
+        if (search && current().point && core.quote(snapshot,current().point).district !== area.properties.name) {
+          invalidate();
+          current().point=null;
+          marker?.remove();marker=null;
+          updateGeo();totals();
+        }
         outline=L.geoJSON(area,{interactive:false,weight:2,color:'#225eb2',fillOpacity:0.05}).addTo(map);
         map.fitBounds(outline.getBounds(),{padding:[12,12],maxZoom:15});
       };
@@ -280,14 +360,14 @@
       add.hidden=stops.length>=items.reduce((sum,item)=>sum+item.quantity,0);
       confirm.hidden=true;
       setAddress(current().address);
-      picker.value='';outline?.remove();outline=null;
+      picker.value='';search?.close();outline?.remove();outline=null;
       marker?.remove();marker=null;
       if (map && current().point) {
         pin(current().point);
         map.setView(marker.getLatLng(),Math.max(map.getZoom(),15),{animate:false});
       } else if (map) map.setView([-12.049,-77.04],11,{animate:false});
       assignments();updateGeo();totals();
-      if(focus) picker.focus();
+      if(focus) (search || picker).focus();
     }
     function remember() {
       if (manual()) other=getAddress();

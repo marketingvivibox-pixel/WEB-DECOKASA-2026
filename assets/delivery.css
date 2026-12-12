@@ -51,3 +51,11 @@
   .request-form-box .dk-delivery select, .request-form-box .dk-delivery input { font-size: 16px; }
   .request-form-box .dk-delivery [data-confirm-stop] button { width: 100%; }
 }
+
+.dk-delivery [data-district-widget] label { margin-bottom: 4px; }
+.dk-delivery [role="listbox"] { max-height: 200px; max-height: min(32dvh, 240px); overflow: auto; overscroll-behavior: contain;
+  list-style: none; margin: 4px 0 0; padding: 0; border: 1px solid var(--dk-line); border-radius: 8px; background: #fff; }
+.dk-delivery [role="listbox"]:empty { display: none; }
+.dk-delivery [role="option"] { padding: 12px; min-height: 44px; cursor: pointer; }
+.dk-delivery [role="option"]:is(:hover,.is-active) { background: #f3f5f3; }
+.dk-delivery [role="option"][aria-selected="true"] { font-weight: 700; }
