@@ -324,6 +324,7 @@
     if (mode==='deposit' && receipt.advance===null) { tell('Esta compra requiere coordinación para contraentrega.'); return; }
     saving = true;
     form.inert = true;
+    tell('Verificando y guardando la entrega…');
     try {
       const {plan,cart}=await savePlan(receipt,mode);
       const coordinateDeposit = mode === 'deposit' && (receipt.advance === 0 || !canChargeDeposit());
