@@ -372,6 +372,8 @@
     if (!form.matches?.('[data-dk-order]')) return;
     event.preventDefault();
     if (pending || navigating || failed || isPreview() || !form.querySelector('[data-dk-checkout]')) return;
+    const selectedOtherRegion = form.dataset.checkoutRegion === 'other';
+    delete form.dataset.checkoutRegion;
     const view = form.closest('[data-dk-content]');
     const edited = [...view.querySelectorAll('[data-dk-line]')].find(row => row.querySelector('input').value !== row.dataset.qty);
     if (edited) {
@@ -390,6 +392,19 @@
         cartFeedback('El carrito cambió. Revisa las cantidades y el importe antes de continuar.');
         navigating = false;
         lockCart();
+        return;
+      }
+      const latestCart = await cartRequest();
+      if (latestCart.attributes?.['Distribución de entrega Lima'] || (cartDialog().hasAttribute('data-lima-checkout') && !selectedOtherRegion)) {
+        navigating = false;
+        lockCart();
+        const url = new URL(cartDialog().dataset.cartUrl,location.origin);
+        url.hash = 'envio-lima';
+        if (document.querySelector('.dk-page [data-delivery-open]')) {
+          if (cartDialog().open) cartDialog().close();
+          document.querySelector('.dk-page [data-delivery-open]').click();
+          cartFeedback('Elige dónde recibirás tu compra.');
+        } else location.assign(url);
         return;
       }
       // Send only the checkout intent, never stale quantities, a local price or customer data.

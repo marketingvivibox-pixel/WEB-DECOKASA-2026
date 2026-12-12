@@ -51,11 +51,12 @@
       cents:ready ? rate.cents : null};
   }
 
-  function amounts(products, delivery) {
+  function amounts(products, delivery, smallOrderEligible = true) {
     check(cents(delivery), 'Falta confirmar el costo del delivery.');
     if (products === null) return {products:null,delivery,total:null,advance:null,balance:null};
     check(cents(products) && cents(products + delivery), 'Revisa el importe de los productos.');
     const total = products + delivery;
+    if (products <= 50000 && !smallOrderEligible) return {products,delivery,total,advance:null,balance:null};
     const minimum = products > 50000 ? Math.round(products / 10) : 1000;
     const advance = Math.min(total, Math.max(minimum, delivery));
     return {products,delivery,total,advance,balance:total-advance};
@@ -100,7 +101,7 @@
     const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
     const ids=new Map(features.map(f=>[norm(f.properties.name),f.properties.id]));
     const bases=Object.fromEntries(features.map(f=>[f.properties.id,{status:'pending',cents:null}]));
-    let zones=[];
+    let zones=[], revision=0;
     const invalid='Revisa el tarifario de Lima y Callao.';
     const rate=(r,base)=>{
       if (r?.status==='blocked' || (base && r?.status==='pending')) return {status:r.status,cents:null};
@@ -111,6 +112,10 @@
     if (source.startsWith('{')) {
       const data=JSON.parse(source);
       check(data.version===1 && data.bases && Array.isArray(data.zones) && data.zones.length<=500,invalid);
+      if (data.revision !== undefined) {
+        check(cents(data.revision),invalid);
+        revision=data.revision;
+      }
       for (const id of ids.values()) bases[id]=rate(data.bases[id],true);
       zones=data.zones.map(z=>{
         const ps=z.points;
@@ -139,7 +144,7 @@
         bases[id]=/^x$/i.test(cost) ? {status:'blocked',cents:null} : rate({status:'enabled',cents:Math.round(Number(cost.replace(',','.'))*100)},true);
       }
     }
-    return {features,bases,zones,revision:0,theme:true};
+    return {features,bases,zones,revision,theme:true};
   }
   function estimate(snapshot,items,destinations) {
     if (snapshot.theme) {

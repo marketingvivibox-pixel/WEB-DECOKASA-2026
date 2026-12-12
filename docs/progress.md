@@ -1,5 +1,9 @@
 ## 11/12/2026 — Carrito y compra web
 
+## Envíos por agencia y detalle del pago · 11/12/2026
+
+El carrito permite revisar los productos con IGV incluido y elegir pago completo de productos para provincia. Los puntos sin reparto propio ofrecen coordinación por agencia. El flete de agencia se paga por separado. El cobro del adelanto local sigue sujeto a verificación de la pasarela.
+
 - [x] Una sola lista para variantes, cantidades y descuentos. Revalidación antes de abrir el checkout nativo y protección frente a envíos repetidos.
 - [x] Se retiró el formulario de solicitud simulada de las fichas y de la calculadora publicitaria SPC. Se conserva la consulta asistida.
 - [x] El estimador opcional de delivery toma las líneas del carrito completo y mantiene el editor de tarifas del tema.

@@ -95,8 +95,10 @@
           {% for discount in cart.cart_level_discount_applications %}<small>{{ discount.title | escape }}</small>{% endfor %}
         {% endif %}
         <div><span>Envío</span><span>Por calcular</span></div>
-        {% unless settings.delivery_map == false %}<a class="dk-map-link" href="{{ routes.cart_url }}#envio-lima">Consultar envío en Lima y Callao</a>{% endunless %}
+        {% unless settings.delivery_map == false %}<a class="dk-map-link" href="{{ routes.cart_url }}#envio-lima">Consultar envío en Lima y Callao</a>
+          <a class="dk-link dk-province-link" href="{{ routes.cart_url }}#envio-provincia">Comprar con envío a provincia</a>{% endunless %}
         <div class="dk-total"><span>Subtotal</span><strong>{{ cart.total_price | money_with_currency }}</strong></div>
+        {% render 'cart-product-tax', cart: cart, country_code: localization.country.iso_code, tax_exempt: customer.tax_exempt %}
         {% if can_pay %}
           <p>Paga con Yape o tarjeta a través de Culqi.</p>
           <button type="submit" name="checkout" class="dk-primary" data-dk-checkout>Continuar compra <span aria-hidden="true">→</span></button>

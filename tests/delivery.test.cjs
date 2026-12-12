@@ -128,3 +128,20 @@ test('Los respaldos del panel conservan la prioridad y el bloqueo sobre las tari
   model.zones[1].status='blocked';
   assert.throws(()=>core.estimate(core.themeRates(book.features,JSON.stringify(model)),items,stops));
 });
+
+test('Contraentrega usa el subtotal con descuentos y el mayor entre el mínimo y todos los envíos',()=>{
+  for (const [products, shipping, eligible, advance, balance] of [
+    [27900,1500,true,1500,27900], [55800,2500,true,5580,52720],
+    [50000,500,true,1000,49500], [50001,6000,false,6000,50001],
+    [50000,1000,false,null,null], [999,0,true,999,0]
+  ]) {
+    assert.deepEqual(core.amounts(products,shipping,eligible),
+      {products,delivery:shipping,total:products+shipping,advance,balance});
+  }
+  const model=example();
+  model.revision=55;
+  const map=core.themeRates(rows(),JSON.stringify(model));
+  assert.equal(map.revision,55);
+  const result=core.calculate(map,items,[{point:lima,quantities:[1,1]},{point:sjl,quantities:[1,0]}]);
+  assert.equal(result.delivery,result.stops.reduce((sum,s)=>sum+s.cents,0));
+});
