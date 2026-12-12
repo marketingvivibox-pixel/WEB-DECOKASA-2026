@@ -128,7 +128,7 @@
       if (!snapshot) return;
       quote.classList.toggle('dk-warning',Boolean(rate && rate.status!=='enabled' && rate.status!=='pending'));
       const agency = find('[data-agency-fallback]');
-      if (agency) {
+      if (agency && form.decokasaCartPricing) {
         agency.hidden = !rate || !['blocked','outside'].includes(rate.status);
         if (!agency.hidden) {
           const {subtotal} = form.decokasaCartPricing();
