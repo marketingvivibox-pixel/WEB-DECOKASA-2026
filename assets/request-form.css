@@ -58,7 +58,7 @@
 .request-dialog .form-estimate-summary strong { color: #1d2421; }
 .request-dialog .request-form-lines { margin: 0 0 16px; padding-left: 20px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .request-dialog label { display: block; margin: 0 0 15px; color: #1d2421; font-size: 14px; font-weight: 700; }
-.request-dialog input:not([type="checkbox"]), .request-dialog select, .request-dialog textarea { display: block; width: 100%; min-height: 46px; margin-top: 6px; padding: 10px 12px; border: 1px solid #aab2aa; border-radius: 8px; background: #fff; color: #1d2421; font: inherit; }
+.request-dialog input:not([type="checkbox"]):not([type="radio"]), .request-dialog select, .request-dialog textarea { display: block; width: 100%; min-height: 46px; margin-top: 6px; padding: 10px 12px; border: 1px solid #aab2aa; border-radius: 8px; background: #fff; color: #1d2421; font: inherit; }
 .request-dialog textarea { min-height: 88px; resize: vertical; }
 .request-dialog .request-consent { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; line-height: 1.45; }
 .request-dialog .request-consent input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; accent-color: #1d2421; }
@@ -74,3 +74,8 @@
   .request-dialog .request-form-box { padding: 24px 20px; }
   .request-dialog .request-form-box h2 { font-size: 22px; }
 }
+
+.request-dialog [data-payment-choices] { border: 1px solid #aab2aa; border-radius: 8px; padding: 14px; }
+.request-dialog [data-payment-choices] label { margin: 9px 0; padding: 6px 0; cursor: pointer; }
+.request-dialog [data-payment-choices] strong { display: block; margin-left: 23px; font-weight: 400; }
+.request-dialog [data-payment-choices] [hidden], .request-dialog [data-payment-choices][hidden], .request-dialog [data-payment-note]:empty { display: none; }

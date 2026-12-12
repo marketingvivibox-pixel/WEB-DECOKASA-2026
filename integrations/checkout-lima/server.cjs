@@ -14,7 +14,8 @@ function verifyProxy(search,shop,secret,now=Date.now()) {
   const message=keys.map(k=>k+'='+search.getAll(k).join(',')).join('');
   return timingSafeEqual(Buffer.from(sig,'hex'),createHmac('sha256',secret).update(message).digest());
 }
-function createService({shop,secret,db,query,publicHost}) {
+function createService({shop,secret,db,query,publicHost,sandboxKeys}) {
+  const sandbox = sandboxKeys && require('./culqi-test.cjs').createSandbox({db,query,...sandboxKeys});
   db.exec('CREATE TABLE IF NOT EXISTS checkout_requests (request_id TEXT PRIMARY KEY, digest TEXT NOT NULL, created INTEGER NOT NULL)');
   const find=db.prepare('SELECT digest FROM checkout_requests WHERE request_id=?');
   const reserve=db.prepare('INSERT OR IGNORE INTO checkout_requests VALUES(?,?,?)');
@@ -27,7 +28,8 @@ function createService({shop,secret,db,query,publicHost}) {
   return http.createServer(async(req,res)=>{
     try {
       const url=new URL(req.url,'https://localhost');
-      if (req.method!=='POST' || !url.pathname.endsWith('/session')) return send(res,404,{});
+      const isDeposit=url.pathname.endsWith('/adelanto');
+      if (req.method!=='POST' || !(url.pathname.endsWith('/session') || isDeposit && sandbox)) return send(res,404,{});
       if (!verifyProxy(url.searchParams,shop,secret)) return send(res,403,{});
       if (req.headers.origin && new URL(req.headers.origin).hostname!==publicHost &&
           new URL(req.headers.origin).hostname!==shop) return send(res,403,{});
@@ -45,6 +47,7 @@ function createService({shop,secret,db,query,publicHost}) {
       const {requestId,plan,mode,discountCodes=[]}=payload||{};
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId||'')) return send(res,400,{});
       const digest=hash(JSON.stringify({plan,mode,discountCodes}));
+      if (isDeposit) return send(res,200,await sandbox(payload,digest));
       const tag='web-lima-'+requestId;
       const previous=find.get(requestId);
       if(previous && previous.digest!==digest) return send(res,409,{message:'El pedido cambió. Revisa sus datos.'});
@@ -90,6 +93,8 @@ if(require.main===module) {
     if(!data || errors?.length) throw Error('shopify-graphql');
     return data;
   };
-  createService({shop,secret:env.SHOPIFY_APP_SECRET,db,query,publicHost}).listen(Number(env.PORT||4177),env.LISTEN_HOST||'127.0.0.1');
+  const sandboxKeys = env.CULQI_TEST_PUBLIC_KEY || env.CULQI_TEST_SECRET_KEY ?
+    {publicKey:env.CULQI_TEST_PUBLIC_KEY,secretKey:env.CULQI_TEST_SECRET_KEY} : undefined;
+  createService({shop,secret:env.SHOPIFY_APP_SECRET,db,query,publicHost,sandboxKeys}).listen(Number(env.PORT||4177),env.LISTEN_HOST||'127.0.0.1');
 }
 module.exports={createService,verifyProxy};

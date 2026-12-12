@@ -21,7 +21,7 @@
         </ol>
       </div>
       <button type="button" class="dk-link" data-local-clear hidden>Quitar el plan de entrega guardado</button>
-      <form data-local-order{% if shop.metafields.decokasa.checkout_lima_activo.value == true %} data-checkout-endpoint="/apps/entregas-web/session"{% endif %} data-cart-url="{{ routes.cart_url | escape }}" data-update-url="{{ routes.cart_update_url | append: '.js' | escape }}" novalidate>
+      <form data-local-order{% if shop.metafields.decokasa.contraentrega_culqi_test.value == true %} data-deposit-endpoint="/apps/entregas-web/adelanto"{% endif %}{% if shop.metafields.decokasa.contraentrega_lima_activa.value == true %} data-native-deposit{% endif %}{% if shop.metafields.decokasa.checkout_lima_activo.value == true %} data-checkout-endpoint="/apps/entregas-web/session"{% endif %} data-cart-url="{{ routes.cart_url | escape }}" data-update-url="{{ routes.cart_update_url | append: '.js' | escape }}" novalidate>
         <section class="request-step" data-request-step>
           <h3 tabindex="-1">Revisa tu pedido</h3>
           <ul class="request-form-lines" data-local-lines></ul>
@@ -33,6 +33,7 @@
               <option value="other">Provincia (incluye Lima fuera de Lima Metropolitana)</option>
             </select>
           </label>
+          <p data-local-hint>En Lima Metropolitana y Callao, marca tu dirección en el mapa para conocer el delivery y las opciones de contraentrega.</p>
           <div data-province-summary hidden>
             <p>Pagas el 100 % de los productos antes del despacho.</p>
             <p>Flete por pagar a la agencia. Se coordina por separado y queda fuera del pago web.</p>
@@ -43,7 +44,7 @@
           <h3 tabindex="-1">Datos de contacto</h3>
           <label>Nombre de quien recibe<input name="recipient" autocomplete="name" maxlength="90" required></label>
           <label>Teléfono o WhatsApp para coordinar la entrega<input name="contact_phone" type="tel" autocomplete="tel" minlength="7" maxlength="25" required></label>
-          {% if shop.metafields.decokasa.checkout_lima_activo.value == true %}
+          {% if shop.metafields.decokasa.checkout_lima_activo.value == true or shop.metafields.decokasa.contraentrega_culqi_test.value == true %}
             <label>Correo para la confirmación<input name="contact_email" type="email" autocomplete="email" maxlength="254" required></label>
           {% endif %}
         </section>
@@ -100,19 +101,12 @@
           <p data-delivery-error role="alert" tabindex="-1" hidden></p>
           <input type="hidden" name="delivery_plan" disabled>
 
-          {% if shop.metafields.decokasa.checkout_lima_activo.value == true %}
-            <label>Importe que deseas pagar
-              <select name="payment_mode" required>
-                <option value="">Elige una opción</option>
-                <option value="full">Pagar el total con delivery</option>
-                {% if shop.metafields.decokasa.contraentrega_lima_activa.value == true %}
-                  <option value="deposit">Pagar solo el adelanto</option>
-                {% endif %}
-              </select>
-            </label>
-          {% else %}
-            <p>Guarda tu entrega y coordina el pago con un asesor.</p>
-          {% endif %}
+          <fieldset data-payment-choices hidden disabled>
+            <legend>¿Cómo quieres pagar?</legend>
+            <label><input type="radio" name="payment_mode" value="full" required> Pago total <strong data-full-amount></strong></label>
+            <label data-deposit-choice><input type="radio" name="payment_mode" value="deposit" required> Contraentrega con adelanto <strong data-deposit-amount></strong></label>
+            <p data-payment-note role="status"></p>
+          </fieldset>
         </section>
         <div class="request-actions">
           <button type="button" class="request-back" data-local-back hidden>Volver</button>
@@ -121,6 +115,17 @@
         <p class="request-status" data-local-status role="status" hidden></p>
         <a class="dk-link" data-coordinate hidden target="_blank" rel="noopener noreferrer">Coordinar esta entrega por WhatsApp</a>
       </form>
+      {% if shop.metafields.decokasa.contraentrega_culqi_test.value == true %}
+        <section data-sandbox-payment hidden>
+          <h3 tabindex="-1">Adelanto de prueba con Culqi</h3>
+          <p data-sandbox-summary></p>
+          <p>Usa los datos de prueba de Culqi. Esta operación no genera un despacho.</p>
+          <div id="dk-culqi-checkout"></div>
+          <p data-sandbox-status role="status"></p>
+          <button type="button" class="dk-link" data-sandbox-back>Volver al pedido</button>
+        </section>
+        <script src="{{ 'culqi-adelanto.js' | asset_url }}" defer></script>
+      {% endif %}
     </div>
   </dialog>
 </div>

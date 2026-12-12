@@ -70,3 +70,37 @@ test('El proxy limita una solicitud repetida a un solo borrador y evita converti
   assert.equal((await send({...body,requestId:randomUUID(),mode:'deposit'})).status,422);
   assert.equal(f.created(),1);
 });
+
+test('El adelanto de integración funciona en Basic y verifica la confirmación e idempotencia', async t => {
+  const {createSandbox}=require('./culqi-test.cjs');
+  const f=folder(), db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  const plan={...f.plan,saldoEstimadoCentimos:52720};
+  const details={requestId:randomUUID(),plan,mode:'deposit'};
+  let charges=0, uncertain=false;
+  const request=async(url,options)=>{
+    charges++;
+    assert.equal(url,'https://api.culqi.com/v2/charges');
+    assert.equal(JSON.parse(options.body).amount,5580);
+    if (uncertain) throw Error('Sin respuesta');
+    return {ok:true,json:async()=>({object:'charge',id:'chr_test_fixture',amount:5580,currency_code:'PEN',capture:true,amount_refunded:0})};
+  };
+  const settings={db,query:f.query,publicKey:'pk_test_fixture',secretKey:'sk_test_fixture',request};
+  assert.throws(()=>createSandbox({...settings,secretKey:'sk_live_fixture'}),/integración/);
+  const send=createSandbox(settings);
+  assert.equal((await send(details,'a')).dueNow,5580);
+  await assert.rejects(send({...details,plan:{...plan,adelantoEstimadoCentimos:1}},'b'),/adelanto/);
+  await assert.rejects(send({...details,source:'ype_live_fixture'},'a'),/prueba/);
+  assert.equal(charges,0);
+  const paid=await send({...details,source:'ype_test_fixture'},'a');
+  assert.deepEqual(paid,{charge:'chr_test_fixture',state:'confirmed',dueNow:5580,total:58300});
+  assert.deepEqual(await send(details,'a'),paid);
+  await assert.rejects(send(details,'changed'),/otro pedido/);
+  assert.equal(charges,1);
+  uncertain=true;
+  const other={...details,requestId:randomUUID(),source:'tkn_test_fixture'};
+  await assert.rejects(send(other,'c'),/Sin respuesta/);
+  await assert.rejects(send(other,'c'),/verificación/);
+  assert.equal(charges,2);
+  assert.equal(f.created(),0);
+});

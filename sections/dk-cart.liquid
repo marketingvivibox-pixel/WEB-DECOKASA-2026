@@ -101,7 +101,8 @@
         {% render 'cart-product-tax', cart: cart, country_code: localization.country.iso_code, tax_exempt: customer.tax_exempt %}
         {% if can_pay %}
           <p>Paga con Yape o tarjeta a través de Culqi.</p>
-          <button type="submit" name="checkout" class="dk-primary" data-dk-checkout>Continuar compra <span aria-hidden="true">→</span></button>
+          <button type="submit" {% if settings.delivery_map == false %}name="checkout"{% else %}formaction="{{ routes.cart_url }}#envio-lima" formmethod="get"{% endif %} class="dk-primary" data-dk-checkout>Continuar compra <span aria-hidden="true">→</span></button>
+          {% unless settings.delivery_map == false %}<noscript><p>Activa JavaScript para elegir tu destino y calcular el delivery.</p></noscript>{% endunless %}
         {% else %}
           <p role="status">Revisa los artículos señalados o retíralos para continuar con el resto.</p>
         {% endif %}

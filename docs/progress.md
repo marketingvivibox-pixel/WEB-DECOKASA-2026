@@ -6,7 +6,7 @@ El carrito permite revisar los productos con IGV incluido y elegir pago completo
 
 - [x] Una sola lista para variantes, cantidades y descuentos. Revalidación antes de abrir el checkout nativo y protección frente a envíos repetidos.
 - [x] Se retiró el formulario de solicitud simulada de las fichas y de la calculadora publicitaria SPC. Se conserva la consulta asistida.
-- [x] El estimador opcional de delivery toma las líneas del carrito completo y mantiene el editor de tarifas del tema.
+- [x] El botón principal solicita el destino. El mapa calcula el delivery del carrito y muestra el adelanto y saldo de las compras elegibles en Lima.
 - [ ] Habilitar y validar los medios de pago, tarifas efectivas y adelantos de contraentrega. Confirmar los SKU y descuentos por volumen en Shopify. Probar el ciclo de pedido y la llegada a POS con autorización específica y sin duplicarlo en Odoo.
 
 ## 01/12/2026 — Nota Odoo–Pancake
