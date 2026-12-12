@@ -51,15 +51,11 @@
       cents:ready ? rate.cents : null};
   }
 
-  function amounts(products, delivery, smallOrderEligible = true) {
+  function amounts(products, delivery) {
     check(cents(delivery), 'Falta confirmar el costo del delivery.');
     if (products === null) return {products:null,delivery,total:null,advance:null,balance:null};
     check(cents(products) && cents(products + delivery), 'Revisa el importe de los productos.');
-    const total = products + delivery;
-    if (products <= 50000 && !smallOrderEligible) return {products,delivery,total,advance:null,balance:null};
-    const minimum = products > 50000 ? Math.round(products / 10) : 1000;
-    const advance = Math.min(total, Math.max(minimum, delivery));
-    return {products,delivery,total,advance,balance:total-advance};
+    return {products, delivery, total:products + delivery, advance:delivery, balance:products};
   }
   function distribute(items, destinations) {
     check(items.length > 0 && items.every(item => units(item.quantity)), 'Revisa las cantidades del pedido.');

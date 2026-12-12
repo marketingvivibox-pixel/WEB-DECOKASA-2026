@@ -10,7 +10,7 @@ function folder(){
     productos:[{linea:'123:abc',sku:'SILLA',cantidad:2}],
     entregas:[{punto:[-77.001,-12.105],cantidades:[1],direccion:'Dirección ficticia A',referencia:''},
       {punto:[-77.029,-12.122],cantidades:[1],direccion:'Dirección ficticia B',referencia:''}],
-    deliveryCentimos:2500,totalCentimos:58300,adelantoEstimadoCentimos:5580};
+    deliveryCentimos:2500,totalCentimos:58300,adelantoEstimadoCentimos:2500};
   const money=cents=>({shopMoney:{amount:(cents/100).toFixed(2),currencyCode:'PEN'}});
   const tally=(due=58300)=>({totalPriceSet:money(58300),totalShippingPriceSet:money(2500),amountDueNowSet:money(due),amountDueLaterSet:money(58300-due)});
   const bases=Object.fromEntries(Array.from({length:50},(_,i)=>[i+1,{status:'enabled',cents:1500}]));
@@ -23,10 +23,10 @@ function folder(){
       nodes:[{id:'gid://shopify/ProductVariant/123',sku:'SILLA',availableForSale:true,inventoryItem:{tracked:true},inventoryPolicy:'DENY',inventoryQuantity:10,
         product:{productType:'Silla Gerencial',status:'ACTIVE',onlineStoreUrl:'https://example.invalid/products/silla'}}]};
     if(doc.includes('paymentTermsTemplates'))return {paymentTermsTemplates:[{id:'terms',paymentTermsType:'FULFILLMENT'}]};
-    if(doc.includes('mutation DeliveryCalculate'))return {draftOrderCalculate:{userErrors:[],calculatedDraftOrder:tally(variables.input.deposit ? 5580 : 58300)}};
+    if(doc.includes('mutation DeliveryCalculate'))return {draftOrderCalculate:{userErrors:[],calculatedDraftOrder:tally(variables.input.deposit ? 2500 : 58300)}};
     if(doc.includes('mutation DeliveryCreate')){
       created++;
-      draft={...tally(variables.input.deposit?5580:58300),id:'draft',invoiceUrl:'https://example.invalid/checkout/test',status:'OPEN'};
+      draft={...tally(variables.input.deposit?2500:58300),id:'draft',invoiceUrl:'https://example.invalid/checkout/test',status:'OPEN'};
       return {draftOrderCreate:{userErrors:[],draftOrder:draft}};
     }
     if(doc.includes('query DeliveryDraft'))return {draftOrders:{nodes:draft?[draft]:[]}};
@@ -37,7 +37,7 @@ function folder(){
 test('Cotiza dos direcciones y conserva los SKU y gastos de envío en la solicitud nativa',async()=>{
   const f=folder();
   const {input,quote}=await prepare(f.query,f.plan,'full');
-  assert.equal(quote.total,58300);assert.equal(quote.advance,5580);assert.equal(quote.balance,52720);
+  assert.equal(quote.total,58300);assert.equal(quote.advance,2500);assert.equal(quote.balance,55800);
   assert.equal(input.shippingLine.priceWithCurrency.amount,'25.00');assert.equal(JSON.parse(input.note).length,2);
   assert.deepEqual(input.lineItems,[{variantId:'gid://shopify/ProductVariant/123',quantity:2}]);
   await assert.rejects(prepare(f.query,f.plan,'deposit'),/no tiene habilitado/);
@@ -75,25 +75,25 @@ test('El adelanto de integración funciona en Basic y verifica la confirmación 
   const {createSandbox}=require('./culqi-test.cjs');
   const f=folder(), db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
-  const plan={...f.plan,saldoEstimadoCentimos:52720};
+  const plan={...f.plan,saldoEstimadoCentimos:55800};
   const details={requestId:randomUUID(),plan,mode:'deposit'};
   let charges=0, uncertain=false;
   const request=async(url,options)=>{
     charges++;
     assert.equal(url,'https://api.culqi.com/v2/charges');
-    assert.equal(JSON.parse(options.body).amount,5580);
+    assert.equal(JSON.parse(options.body).amount,2500);
     if (uncertain) throw Error('Sin respuesta');
-    return {ok:true,json:async()=>({object:'charge',id:'chr_test_fixture',amount:5580,currency_code:'PEN',capture:true,amount_refunded:0})};
+    return {ok:true,json:async()=>({object:'charge',id:'chr_test_fixture',amount:2500,currency_code:'PEN',capture:true,amount_refunded:0})};
   };
   const settings={db,query:f.query,publicKey:'pk_test_fixture',secretKey:'sk_test_fixture',request};
   assert.throws(()=>createSandbox({...settings,secretKey:'sk_live_fixture'}),/integración/);
   const send=createSandbox(settings);
-  assert.equal((await send(details,'a')).dueNow,5580);
+  assert.equal((await send(details,'a')).dueNow,2500);
   await assert.rejects(send({...details,plan:{...plan,adelantoEstimadoCentimos:1}},'b'),/adelanto/);
   await assert.rejects(send({...details,source:'ype_live_fixture'},'a'),/prueba/);
   assert.equal(charges,0);
   const paid=await send({...details,source:'ype_test_fixture'},'a');
-  assert.deepEqual(paid,{charge:'chr_test_fixture',state:'confirmed',dueNow:5580,total:58300});
+  assert.deepEqual(paid,{charge:'chr_test_fixture',state:'confirmed',dueNow:2500,total:58300});
   assert.deepEqual(await send(details,'a'),paid);
   await assert.rejects(send(details,'changed'),/otro pedido/);
   assert.equal(charges,1);

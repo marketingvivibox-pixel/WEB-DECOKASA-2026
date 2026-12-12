@@ -2,7 +2,7 @@
 
 El servidor vuelve a consultar las variantes, el tarifario de la tienda y los precios que calcula Shopify. En el pago total usa un solo pedido preliminar con todos los productos y una línea de envío que suma los destinos. La factura abre el checkout de Shopify y sus medios de pago configurados. La integración crea el borrador únicamente después de comprobar el total y los importes pagaderos ahora y después.
 
-Para el adelanto, el código comprueba la elegibilidad del producto, la tarifa por destino y el importe que devuelve Shopify con términos de pago. Si Shopify rechaza depósitos o calcula una diferencia, la petición termina antes de entregar un enlace de pago. La tienda con plan Basic requiere resolver esta limitación para habilitar el adelanto automático.
+Para el adelanto, el código comprueba la disponibilidad de los productos, la suma de las tarifas del mapa y el importe que devuelve Shopify con términos de pago. Si Shopify rechaza depósitos o calcula una diferencia, la petición termina antes de entregar un enlace de pago. La tienda con plan Basic requiere resolver esta limitación para habilitar el adelanto automático.
 
 ## Configuración del servidor de la empresa
 

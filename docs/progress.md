@@ -4,6 +4,7 @@
 
 El carrito permite revisar los productos con IGV incluido y elegir pago completo de productos para provincia. Los puntos fuera de cobertura ofrecen envío por agencia desde el mapa. El flete de agencia se paga por separado. El cobro del adelanto local sigue sujeto a verificación de la pasarela.
 
+- [x] En contraentrega dentro de cobertura, el adelanto corresponde al delivery del mapa y el cliente paga los productos al recibir. Con el cobro web pendiente, el formulario permite guardar la entrega para coordinarla con un asesor.
 - [x] El punto sin cobertura ofrece el envío del pedido completo por agencia. El carrito consulta la tarifa nativa antes del pago para evitar cobrar un segundo flete.
 - [x] El buscador del formulario filtra los distritos del mapa al escribir y admite nombres sin tildes.
 - [x] Una sola lista para variantes, cantidades y descuentos. Revalidación antes de abrir el checkout nativo y protección frente a envíos repetidos.

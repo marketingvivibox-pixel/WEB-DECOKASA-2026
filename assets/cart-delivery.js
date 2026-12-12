@@ -51,9 +51,7 @@
   }));
   form.decokasaCartPricing = () => {
     const cart = view();
-    const lines = rows(cart);
-    return {subtotal:cart.dataset.currency === 'PEN' && cart.querySelector('[data-dk-checkout]') ? Number(cart.dataset.total) : null,
-      smallOrderEligible:lines.length > 0 && lines.every(row => [...state().querySelectorAll('[data-home-deposit="true"]')].some(item => item.dataset.itemKey === row.dataset.key))};
+    return {subtotal:cart.dataset.currency === 'PEN' && cart.querySelector('[data-dk-checkout]') ? Number(cart.dataset.total) : null};
   };
   const provinceSummary = form.querySelector('[data-province-summary]');
   const coordination = form.querySelector('[data-coordinate]');
@@ -61,6 +59,7 @@
   const deposit = choices.querySelector('[value="deposit"]');
   const note = choices.querySelector('[data-payment-note]');
   const canChargeDeposit = () => Boolean(form.dataset.depositEndpoint || (form.dataset.checkoutEndpoint && form.hasAttribute('data-native-deposit')));
+  let advance = null;
   function updatePayment() {
     const mode = form.elements.payment_mode.value;
     if (step !== 2) return;
@@ -69,9 +68,14 @@
     if (agencyStatus.dataset.point !== form.querySelector('[data-agency-region]').dataset.point || agencyBox.hidden) agencyStatus.hidden = true;
     next.disabled = false;
     if (mode === 'deposit') {
-      next.disabled = !canChargeDeposit();
-      next.textContent = form.dataset.depositEndpoint ? 'Probar el adelanto con Culqi' : 'Pagar solo el adelanto';
-      note.textContent = canChargeDeposit() ? '' : 'El cobro del adelanto en la web está pendiente de habilitación.';
+      if (advance === 0 || !canChargeDeposit()) {
+        next.textContent = 'Guardar y coordinar la contraentrega';
+        note.textContent = advance === 0 ? 'El delivery de este punto es gratuito. Pagas los productos al recibir.' :
+          'Por ahora, un asesor coordina el adelanto del delivery por WhatsApp.';
+      } else {
+        next.textContent = form.dataset.depositEndpoint ? 'Probar el adelanto con Culqi' : 'Pagar solo el adelanto';
+        note.textContent = '';
+      }
     } else {
       next.textContent = form.dataset.checkoutEndpoint ? 'Continuar al pago' : 'Guardar entrega en el carrito';
       note.textContent = mode === 'full' && !form.dataset.checkoutEndpoint ? 'Puedes guardar esta entrega para coordinar el pago total con un asesor.' : '';
@@ -79,7 +83,9 @@
   }
   form.decokasaShowQuote = quote => {
     choices.hidden = choices.disabled = !quote;
-    const eligible = Number.isSafeInteger(quote?.advance) && quote.advance > 0;
+    advance = quote?.advance ?? null;
+    const eligible = Number.isSafeInteger(advance) && advance >= 0;
+    choices.querySelector('[data-deposit-label]').textContent = advance === 0 ? 'Contraentrega' : 'Contraentrega con adelanto';
     deposit.disabled = !eligible;
     choices.querySelector('[data-deposit-choice]').hidden = !eligible;
     if (!quote || !eligible && deposit.checked) choices.querySelectorAll('input').forEach(input => { input.checked = false; });
@@ -206,9 +212,7 @@
     const parser = new DOMParser();
     const fresh = parser.parseFromString(sections['dk-cart'] || '','text/html').querySelector('[data-dk-content]');
     const latestState = parser.parseFromString(sections['local-delivery-state'] || '','text/html').querySelector('[data-local-state]');
-    const rules = node => JSON.stringify([...node.querySelectorAll('[data-item-key]')].map(i=>[i.dataset.itemKey,i.dataset.homeDeposit]));
     if (!fresh || !latestState || !state().dataset.rateRevision || latestState.dataset.rateRevision !== state().dataset.rateRevision ||
-        rules(latestState) !== rules(state()) ||
         fingerprint(fresh) !== before || fingerprint(view()) !== before || !dialog.open || step !== 2) {
       throw Error('El carrito o las tarifas cambiaron. Actualiza la página y revisa los importes.');
     }
@@ -239,7 +243,7 @@
     tell('Entrega guardada en tu carrito. Aún no se generó un pedido ni se realizó un cobro.');
     return {plan,cart};
   }
-  async function checkout(plan,cart,mode,endpoint=form.dataset.checkoutEndpoint) {
+  async function checkout(plan,cart,mode) {
     if (cart.items.some(item=>item.selling_plan_allocation || Object.keys(item.properties || {}).length))
       throw Error('Los artículos personalizados requieren coordinación con un asesor.');
     const discountCodes=(cart.discount_codes || []).filter(d=>d.applicable!==false).map(d=>d.code);
@@ -248,7 +252,7 @@
     const key='dk-delivery:'+Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
     let requestId=sessionStorage.getItem(key);
     if (!requestId) { requestId=crypto.randomUUID(); sessionStorage.setItem(key,requestId); }
-    const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',
+    const response=await fetch(form.dataset.checkoutEndpoint,{method:'POST',credentials:'same-origin',
       headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({requestId,...details})});
     const data=await response.json().catch(()=>({}));
     if (!response.ok) throw Error(data.message || 'El pago aún no está disponible. Tus entregas siguen guardadas.');
@@ -288,10 +292,9 @@
     agencyStatus.textContent='Verificando el importe del pedido…';
     try {
       const nativeFree=await agencyRates(region.value);
-      if (!nativeFree && !form.dataset.agencyEndpoint) throw Error('El checkout general añade un cargo de envío a este pedido. El pago individual por agencia aún no está habilitado.');
-      const {plan,cart}=await savePlan(receipt,'agency');
-      if (nativeFree) goToCheckout('agency');
-      else await checkout(plan,cart,'agency',form.dataset.agencyEndpoint);
+      if (!nativeFree) throw Error('Shopify propone un cargo de envío. Vuelve a verificar la tarifa antes de pagar.');
+      await savePlan(receipt,'agency');
+      goToCheckout('agency');
     } catch(error) {
       agencyStatus.textContent=error.message;
     } finally {saving=false;form.inert=false;}
@@ -318,22 +321,26 @@
     if (receipt.assisted || receipt.total === null) { tell('La tarifa de este pedido requiere confirmación de un asesor.'); return; }
     const mode=form.elements.payment_mode?.value;
     if (!['full','deposit'].includes(mode)) { tell('Elige cómo quieres pagar.'); return; }
-    if (mode==='deposit' && !canChargeDeposit()) { updatePayment(); return; }
     if (mode==='deposit' && receipt.advance===null) { tell('Esta compra requiere coordinación para contraentrega.'); return; }
     saving = true;
     form.inert = true;
     try {
       const {plan,cart}=await savePlan(receipt,mode);
-      if (mode === 'deposit' && form.dataset.depositEndpoint) {
+      const coordinateDeposit = mode === 'deposit' && (receipt.advance === 0 || !canChargeDeposit());
+      if (!coordinateDeposit && mode === 'deposit' && form.dataset.depositEndpoint) {
         if (cart.items.some(item=>item.selling_plan_allocation || Object.keys(item.properties || {}).length)) throw Error('Los productos personalizados requieren revisión.');
         if (!window.DecokasaCulqiTest) throw Error('No se pudo cargar el pago de prueba. Actualiza la página.');
         await window.DecokasaCulqiTest.open(form, plan, cart);
-      } else if (form.dataset.checkoutEndpoint) {
+      } else if (!coordinateDeposit && form.dataset.checkoutEndpoint) {
         await checkout(plan,cart,mode);
       } else {
         const lines = receipt.items.map(item => item.quantity + ' × ' + item.title);
         const amounts = ['Productos ' + money(receipt.products), 'Delivery ' + money(receipt.delivery), 'Total ' + money(receipt.total)];
-        amounts.push('Modalidad elegida · Pago total');
+        if (mode === 'deposit') {
+          amounts.push('Contraentrega', 'Adelanto de delivery ' + money(receipt.advance), 'Productos al recibir ' + money(receipt.balance));
+        } else {
+          amounts.push('Modalidad elegida · Pago total');
+        }
         const advisor = new URL(view().querySelector('.dk-assist').href);
         advisor.searchParams.set('text',['Hola, quiero coordinar mi compra web.',...lines,...amounts].join('\n'));
         coordination.href = advisor.href;

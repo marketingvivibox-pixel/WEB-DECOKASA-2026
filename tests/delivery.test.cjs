@@ -70,13 +70,10 @@ test('Rechaza puntos duplicados, destinos vacíos, excesos, faltantes y fraccion
   assert.throws(()=>prepared.calculate(items,[stops[0],{...stops[1],point:null}]));
   assert.throws(()=>prepared.calculate(items,[]));
 });
-test('Contraentrega considera solo la mercadería en el umbral y toma el importe mayor',()=>{
-  const table=[[50000,1000,1000],[50000,1001,1001],[50001,1001,5000],[50100,6000,6000],
-    [50100,2100,5010],[55555,0,5556],[100000,13000,13000],[500,0,500]];
-  for (const [products,delivery,expected] of table) {
-    const bill=core.amounts(products,delivery);
-    assert.equal(bill.advance,expected);
-    assert.equal(bill.balance+bill.advance,products+delivery);
+test('En contraentrega se adelanta el delivery y se pagan los productos al recibir',()=>{
+  for (const [products,delivery] of [[9500,500],[27900,1500],[50000,0],[50001,500],[55800,1500],[999,1300]]) {
+    assert.deepEqual(core.amounts(products,delivery),
+      {products,delivery,total:products+delivery,advance:delivery,balance:products});
   }
   assert.equal(core.amounts(null,0).advance,null);
   assert.throws(()=>core.amounts(50000,null));assert.throws(()=>core.amounts(-1,100));
@@ -129,19 +126,13 @@ test('Los respaldos del panel conservan la prioridad y el bloqueo sobre las tari
   assert.throws(()=>core.estimate(core.themeRates(book.features,JSON.stringify(model)),items,stops));
 });
 
-test('Contraentrega usa el subtotal con descuentos y el mayor entre el mínimo y todos los envíos',()=>{
-  for (const [products, shipping, eligible, advance, balance] of [
-    [27900,1500,true,1500,27900], [55800,2500,true,5580,52720],
-    [50000,500,true,1000,49500], [50001,6000,false,6000,50001],
-    [50000,1000,false,null,null], [999,0,true,999,0]
-  ]) {
-    assert.deepEqual(core.amounts(products,shipping,eligible),
-      {products,delivery:shipping,total:products+shipping,advance,balance});
-  }
+test('En contraentrega se adelanta la suma de las tarifas de todos los puntos',()=>{
   const model=example();
   model.revision=55;
   const map=core.themeRates(rows(),JSON.stringify(model));
   assert.equal(map.revision,55);
   const result=core.calculate(map,items,[{point:lima,quantities:[1,1]},{point:sjl,quantities:[1,0]}]);
   assert.equal(result.delivery,result.stops.reduce((sum,s)=>sum+s.cents,0));
+  assert.equal(result.advance,result.delivery);
+  assert.equal(result.balance,result.products);
 });
