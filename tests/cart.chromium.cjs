@@ -27,7 +27,7 @@ async function run(browser, width) {
   shop.metafields.decokasa.checkout_lima_activo={value:false};
   shop.metafields.decokasa.contraentrega_lima_activa={value:false};
   shop.metafields.decokasa.contraentrega_culqi_test={value:false};
-  let items=[], submissions=0, attributes={}, paymentRequests=[], sandboxRequests=[];
+  let items=[], submissions=0, attributes={}, paymentRequests=[], sandboxRequests=[], agencyShippingPrice='0.00';
   function getCart(){
     return {items, attributes, taxes_included:true,cart_level_discount_applications:[],item_count:items.reduce((n,i)=>n+i.quantity,0),currency:{iso_code:'PEN'},
       original_total_price:items.reduce((n,i)=>n+i.final_line_price,0),total_price:items.reduce((n,i)=>n+i.final_line_price,0)};
@@ -52,6 +52,11 @@ async function run(browser, width) {
     if(/^\/assets\/[a-z-]+\.(css|js)$/.test(p))return route.fulfill({contentType:p.endsWith('css')?'text/css':'text/javascript',body:read(p.slice(1))});
     if (/^\/assets\/delivery-lima-[123]\.json$/.test(p)) return route.fulfill({contentType:'application/json',body:read(p.slice(1))});
     if(p==='/products/silla')return html(layout(detail+'<div data-interface-title="Silla"><a data-interface-card-add data-available="true" data-variant="102" href="/products/silla?variant=102"><span data-card-action-label>Ver</span></a></div>'));
+    if(p==='/cart/shipping_rates.json'){
+      assert.equal(url.searchParams.get('shipping_address[country]'),'PE');
+      assert.ok(['PE-LMA','PE-CAL','PE-LIM'].includes(url.searchParams.get('shipping_address[province]')));
+      return route.fulfill({json:{shipping_rates:[{price:agencyShippingPrice}]}});
+    }
     if(p==='/cart.js')return route.fulfill({json:getCart()});
     if(p==='/apps/entregas-web/adelanto'){
       const data=req.postDataJSON();
@@ -226,10 +231,30 @@ async function run(browser, width) {
     await local.getByRole('button',{name:'Continuar',exact:true}).click();
     await page.waitForFunction(()=>document.querySelectorAll('[data-district-search] option').length===51);
     await local.locator('[data-map-center]').click();
-    await local.getByRole('link',{name:'Coordinar el envío por agencia'}).waitFor();
+    const agency=local.getByRole('button',{name:'Enviar todo el pedido por agencia'});
+    await agency.waitFor();
+    assert.equal(await local.getByRole('button',{name:'Guardar entrega en el carrito'}).isVisible(),false);
     assert.match(await local.locator('[data-agency-fallback]').innerText(),/100 % de los productos/);
     assert.equal(await local.locator('[data-payment-choices]').isVisible(),false);
     assert.equal(paymentRequests.length,2);
+    const beforeAgency={...attributes};
+    agencyShippingPrice='14.00';
+    await agency.click();
+    await local.locator('[data-agency-status]').getByText(/cargo de envío/).waitFor();
+    assert.equal(submissions,1);
+    agencyShippingPrice='0.00';
+    await agency.click();
+    await page.waitForSelector('#intent');
+    const savedAgency=JSON.parse(attributes['Envío por agencia']);
+    assert.equal(savedAgency.regionAgencia,'PE-LMA');
+    assert.equal(savedAgency.modalidadPago,'agency');
+    assert.equal(savedAgency.deliveryCentimos,0);
+    assert.equal(savedAgency.totalCentimos,savedAgency.subtotalCentimos);
+    assert.equal(savedAgency.contacto.telefono,'000000000');
+    assert.equal(attributes['Distribución de entrega Lima'],'');
+    assert.equal(submissions,2);
+    // Restore the native draft fixture for the independent deposit path below.
+    attributes=beforeAgency;
   } finally { rates.bases = initialBases; }
   shop.metafields.decokasa.contraentrega_culqi_test.value=true;
   shop.metafields.decokasa.checkout_lima_activo.value=false;
@@ -246,7 +271,7 @@ async function run(browser, width) {
   assert.equal(sandboxRequests.length,2);
   assert.equal(sandboxRequests[0].requestId,sandboxRequests[1].requestId);
   assert.equal(sandboxRequests[1].source,'ype_test_fixture');
-  assert.equal(submissions,1);
+  assert.equal(submissions,2);
   assert.deepEqual(errors,[]);
   console.log('Chrome '+width+'px OK: product, card, drawer, stock rejection, cart, Lima map, checkout intent');
   await page.close();

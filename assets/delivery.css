@@ -59,3 +59,5 @@
 .dk-delivery [role="option"] { padding: 12px; min-height: 44px; cursor: pointer; }
 .dk-delivery [role="option"]:is(:hover,.is-active) { background: #f3f5f3; }
 .dk-delivery [role="option"][aria-selected="true"] { font-weight: 700; }
+
+.request-form-box .dk-delivery .dk-agency-checkout { width: 100%; border-color: #edbf0c; background: #ffd42b; }
