@@ -56,6 +56,7 @@
   const provinceSummary = form.querySelector('[data-province-summary]');
   const coordination = form.querySelector('[data-coordinate]');
   const choices = form.querySelector('[data-payment-choices]');
+  const summary = form.querySelector('[data-order-summary]');
   const deposit = choices.querySelector('[value="deposit"]');
   const note = choices.querySelector('[data-payment-note]');
   const canChargeDeposit = () => Boolean(form.dataset.depositEndpoint || (form.dataset.checkoutEndpoint && form.hasAttribute('data-native-deposit')));
@@ -71,7 +72,7 @@
       if (advance === 0 || !canChargeDeposit()) {
         next.textContent = 'Guardar y coordinar la contraentrega';
         note.textContent = advance === 0 ? 'El delivery de este punto es gratuito. Pagas los productos al recibir.' :
-          'Por ahora, un asesor coordina el adelanto del delivery por WhatsApp.';
+          'Guarda tu entrega y coordina el adelanto por WhatsApp.';
       } else {
         next.textContent = form.dataset.depositEndpoint ? 'Probar el adelanto con Culqi' : 'Pagar solo el adelanto';
         note.textContent = '';
@@ -83,15 +84,37 @@
   }
   form.decokasaShowQuote = quote => {
     choices.hidden = choices.disabled = !quote;
+    summary.hidden = !quote;
+    if (quote) {
+      summary.querySelector('[data-summary-destination]').textContent = quote.stops.length === 1 ?
+        quote.stops[0].district : quote.stops.length + ' entregas';
+      summary.querySelector('[data-summary-products]').textContent = money(quote.products);
+      summary.querySelector('[data-summary-delivery]').textContent = money(quote.delivery);
+      summary.querySelector('[data-summary-total]').textContent = money(quote.total);
+      for (const row of summary.querySelectorAll('[data-summary-stop]')) row.remove();
+      if (quote.stops.length > 1) {
+        const deliveryRow = summary.querySelector('[data-summary-delivery-row]');
+        quote.stops.forEach((stop, index) => {
+          const row = document.createElement('div');
+          row.setAttribute('data-summary-stop','');
+          const name = document.createElement('dt');
+          name.textContent = 'Entrega ' + (index + 1) + ' · ' + stop.district;
+          const price = document.createElement('dd');
+          price.textContent = money(stop.cents);
+          row.append(name,price);
+          deliveryRow.before(row);
+        });
+      }
+    }
     advance = quote?.advance ?? null;
     const eligible = Number.isSafeInteger(advance) && advance >= 0;
     choices.querySelector('[data-deposit-label]').textContent = advance === 0 ? 'Contraentrega' : 'Contraentrega con adelanto';
     deposit.disabled = !eligible;
     choices.querySelector('[data-deposit-choice]').hidden = !eligible;
     if (!quote || !eligible && deposit.checked) choices.querySelectorAll('input').forEach(input => { input.checked = false; });
-    choices.querySelector('[data-full-amount]').textContent = quote ? money(quote.total) + ' con delivery incluido' : '';
-    choices.querySelector('[data-deposit-amount]').textContent = eligible ?
-      'Pagas ahora ' + money(quote.advance) + ' · Al recibir ' + money(quote.balance) : '';
+    choices.querySelector('[data-full-amount]').textContent = quote ? money(quote.total) : '';
+    choices.querySelector('[data-deposit-amount]').textContent = eligible ? money(quote.advance) : '';
+    choices.querySelector('[data-balance-amount]').textContent = eligible ? money(quote.balance) : '';
     updatePayment();
   };
   choices.addEventListener('change',updatePayment);
@@ -109,11 +132,14 @@
   form.addEventListener('click',event => { if (step === 2 && event.target.closest('button,[data-delivery-map]')) coordination.hidden = true; });
   function show(index) {
     step = index;
+    form.dataset.orderStep = String(index + 1);
     tell('');
     coordination.hidden = true;
     const tax = view().querySelector('[data-product-tax]');
     for (const target of form.querySelectorAll('[data-tax-copy]')) {
       target.replaceChildren(...(tax ? [tax.cloneNode(true)] : []));
+      const taxTitle = target.hasAttribute('data-delivery-tax') && target.querySelector('summary');
+      if (taxTitle) taxTitle.textContent = 'Ver impuestos incluidos';
     }
     steps.forEach((element,i) => {
       element.hidden = i !== step;

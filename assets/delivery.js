@@ -250,7 +250,7 @@
           }
         } catch (e) { labels.push(e.message); }
       }
-      total.textContent=labels.join('\n');
+      total.textContent=paymentQuote ? '' : labels.join('\n');
       form.decokasaShowQuote?.(paymentQuote);
     }
     function pin(point) {

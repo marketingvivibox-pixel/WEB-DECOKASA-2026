@@ -156,7 +156,20 @@ async function run(browser, width) {
   await local.locator('[data-map-center]').click();
   await local.locator('[name="street_address"]').fill('Dirección ficticia 1');
   await local.getByRole('radio',{name:/Contraentrega con adelanto/}).check();
-  assert.match(await local.locator('[data-deposit-amount]').innerText(),/Pagas ahora S\/ .*Al recibir S\//);
+  const summary = local.locator('[data-order-summary]');
+  assert.equal(await summary.locator('[data-summary-destination]').innerText(),'San Borja');
+  assert.equal(await local.locator('[data-deposit-amount]').innerText(),'S/ 15.00');
+  assert.equal(await local.locator('[data-balance-amount]').innerText(),await summary.locator('[data-summary-products]').innerText());
+  assert.equal(await local.locator('[data-full-amount]').innerText(),await summary.locator('[data-summary-total]').innerText());
+  const radio = await local.locator('[value="deposit"]').boundingBox();
+  assert.ok(radio.width <= 22 && radio.height <= 22);
+  await fit('[data-payment-choices]');
+  await fit('[data-order-summary]');
+  if (width <= 480) {
+    const action = await local.locator('[data-enable-form]').boundingBox();
+    const back = await local.locator('[data-local-back]').boundingBox();
+    assert.ok(action.y + action.height <= back.y + 1);
+  }
   await local.getByRole('button',{name:'Guardar y coordinar la contraentrega'}).click();
   await local.locator('[data-coordinate]').waitFor();
   assert.match(decodeURIComponent(await local.locator('[data-coordinate]').getAttribute('href')).replace(/\+/g,' '),/Adelanto de delivery S\/ 15.00/);
