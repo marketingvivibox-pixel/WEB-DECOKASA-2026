@@ -63,9 +63,17 @@
                 <strong data-stop-title>Entrega 1</strong>
                 <button type="button" data-stop-remove hidden>Quitar destino</button>
               </div>
-              <label>Acercar el mapa a un distrito
-                <select data-district-search><option value="">Todos los distritos</option></select>
-              </label>
+              <div data-district-picker>
+                <label data-district-native>Acercar el mapa a un distrito
+                  <select data-district-search><option value="">Todos los distritos</option></select>
+                </label>
+                <div data-district-widget hidden>
+                  <label for="CartDistrictFilter">Buscar distrito</label>
+                  <input id="CartDistrictFilter" type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="CartDistrictResults" autocomplete="off" placeholder="Escribe el nombre del distrito">
+                  <ul id="CartDistrictResults" role="listbox" aria-label="Distritos de Lima y Callao" hidden></ul>
+                  <p data-district-empty role="status" hidden>Sin coincidencias. Prueba con otro nombre.</p>
+                </div>
+              </div>
               <p>Marca la entrada del domicilio o mueve el pin.</p>
               <div data-delivery-map role="region" aria-label="Mapa de entrega de Lima y Callao" tabindex="0"></div>
               <button type="button" data-map-center>Usar el centro del mapa</button>
